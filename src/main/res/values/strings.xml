@@ -568,6 +568,14 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="website">Website</string>
     <string name="about">About</string>
     <string name="authors">Authors</string>
+    <string name="about_tether_description">Connects your phone and your computer. An unofficial fork of KDE Connect, not made or endorsed by KDE.</string>
+    <string name="about_tether_author">Tether by %s</string>
+    <string name="about_based_on">Built on KDE Connect</string>
+    <string name="about_based_on_text">Almost everything Tether can do is the work of the KDE Connect developers and translators. Thank you!</string>
+    <string name="about_kde_connect_website">KDE Connect website</string>
+    <string name="about_kde_connect_source_code">KDE Connect source code</string>
+    <string name="about_donate_to_kde">Donate to KDE</string>
+    <string name="about_kde_connect_authors">KDE Connect authors</string>
     <string name="thanks_to">Thanks To</string>
     <string name="easter_egg">Easter Egg</string>
     <string name="version">Version %s</string>

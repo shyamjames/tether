@@ -51,6 +51,7 @@ class AboutFragment : Fragment() {
                         onReportBugClicked = { openUrl(aboutData.bugURL) },
                         onDonateClicked = { openUrl(aboutData.donateURL) },
                         onSourceCodeClicked = { openUrl(aboutData.sourceCodeURL) },
+                        onOriginalSourceCodeClicked = { openUrl(aboutData.originalSourceCodeURL) },
                         onLicensesClicked = {
                             startActivity(Intent(context, LicensesActivity::class.java))
                         },

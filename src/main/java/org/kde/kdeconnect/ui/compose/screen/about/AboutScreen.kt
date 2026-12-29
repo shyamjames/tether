@@ -6,6 +6,10 @@
 
 package org.kde.kdeconnect.ui.compose.screen.about
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.SystemClock
@@ -14,12 +18,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,6 +64,7 @@ fun AboutScreen(
     onReportBugClicked: () -> Unit,
     onDonateClicked: () -> Unit,
     onSourceCodeClicked: () -> Unit,
+    onOriginalSourceCodeClicked: () -> Unit,
     onLicensesClicked: () -> Unit,
     onAboutKdeClicked: () -> Unit,
     onWebsiteClicked: () -> Unit
@@ -89,15 +89,35 @@ fun AboutScreen(
         }
 
         item {
-            ActionButtons(
-                aboutData = aboutData,
-                onReportBugClicked = onReportBugClicked,
-                onDonateClicked = onDonateClicked,
-                onSourceCodeClicked = onSourceCodeClicked,
-                onLicensesClicked = onLicensesClicked,
-                onAboutKdeClicked = onAboutKdeClicked,
-                onWebsiteClicked = onWebsiteClicked
-            )
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(8.dp)) {
+                    LinkRow(R.string.report_bug, R.drawable.ic_baseline_bug_report_24, onReportBugClicked)
+                    LinkRow(R.string.source_code, R.drawable.ic_baseline_code_24, onSourceCodeClicked)
+                    LinkRow(R.string.licenses, R.drawable.ic_baseline_gavel_24, onLicensesClicked)
+                }
+            }
+        }
+
+        item {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(8.dp)) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
+                    ) {
+                        Text(stringResource(R.string.about_based_on), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.about_based_on_text),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    LinkRow(R.string.about_kde_connect_website, R.drawable.ic_baseline_web_24, onWebsiteClicked)
+                    LinkRow(R.string.about_kde_connect_source_code, R.drawable.ic_baseline_code_24, onOriginalSourceCodeClicked)
+                    LinkRow(R.string.about_donate_to_kde, R.drawable.ic_baseline_attach_money_24, onDonateClicked)
+                    LinkRow(R.string.about_kde, R.drawable.ic_kde_24dp, onAboutKdeClicked)
+                }
+            }
         }
 
         item {
@@ -140,155 +160,56 @@ private fun AppInfoCard(
             }
         },
         content = {
-        Row(
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.Top
+                .padding(24.dp)
         ) {
             Image(
                 painter = painterResource(id = aboutData.icon),
                 contentDescription = null,
-                modifier = Modifier.size(52.dp)
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .size(80.dp)
             )
-
-            Column(
-                modifier = Modifier.padding(start = 14.dp).align(Alignment.CenterVertically)
-            ) {
-                Text(
-                    text = stringResource(aboutData.name),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = stringResource(id = R.string.version, aboutData.versionName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(stringResource(aboutData.name), style = MaterialTheme.typography.headlineMedium)
+            Text(
+                stringResource(R.string.version, aboutData.versionName),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                stringResource(R.string.about_tether_description),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Text(
+                stringResource(R.string.about_tether_author, "Shyam James"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         }
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActionButtons(
-    aboutData: AboutData,
-    onReportBugClicked: () -> Unit,
-    onDonateClicked: () -> Unit,
-    onSourceCodeClicked: () -> Unit,
-    onLicensesClicked: () -> Unit,
-    onAboutKdeClicked: () -> Unit,
-    onWebsiteClicked: () -> Unit
-) {
-    val buttons = remember(aboutData) {
-        val list = mutableListOf<@Composable () -> Unit>()
-        if (aboutData.bugURL != null) {
-            list.add {
-                ActionIconTextButton(
-                    textRes = R.string.report_bug,
-                    iconRes = R.drawable.ic_baseline_bug_report_24,
-                    onClick = onReportBugClicked
-                )
-            }
-        }
-        if (aboutData.donateURL != null) {
-            list.add {
-                ActionIconTextButton(
-                    textRes = R.string.donate,
-                    iconRes = R.drawable.ic_baseline_attach_money_24,
-                    onClick = onDonateClicked
-                )
-            }
-        }
-        if (aboutData.sourceCodeURL != null) {
-            list.add {
-                ActionIconTextButton(
-                    textRes = R.string.source_code,
-                    iconRes = R.drawable.ic_baseline_code_24,
-                    onClick = onSourceCodeClicked
-                )
-            }
-        }
-
-        list.add {
-            ActionIconTextButton(
-                textRes = R.string.licenses,
-                iconRes = R.drawable.ic_baseline_gavel_24,
-                onClick = onLicensesClicked
-            )
-        }
-        list.add {
-            ActionIconTextButton(
-                textRes = R.string.about_kde,
-                iconRes = R.drawable.ic_kde_24dp,
-                onClick = onAboutKdeClicked
-            )
-        }
-
-        if (aboutData.websiteURL != null) {
-            list.add {
-                ActionIconTextButton(
-                    textRes = R.string.website,
-                    iconRes = R.drawable.ic_baseline_web_24,
-                    onClick = onWebsiteClicked
-                )
-            }
-        }
-        list
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val buttonWidth = 84.dp
-        val totalNeededWidth = buttonWidth.times(buttons.size)
-
-        val maxItemsInRow = if (totalNeededWidth <= this.maxWidth) buttons.size else 3
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            maxItemsInEachRow = maxItemsInRow
-        ) {
-            buttons.forEach { button -> button() }
-        }
-    }
-}
-
-@Composable
-private fun ActionIconTextButton(
-    @StringRes textRes: Int,
-    @DrawableRes iconRes: Int,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Column(
+private fun LinkRow(@StringRes textRes: Int, @DrawableRes iconRes: Int, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
-            .size(84.dp)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(
-                    color = MaterialTheme.colorScheme.onBackground,
-                    bounded = false
-                ),
-                onClick = onClick
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 12.dp)
     ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(id = textRes),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
+        Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(24.dp))
+        Text(stringResource(textRes), style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -298,10 +219,10 @@ private fun AuthorsCard(aboutData: AboutData) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(20.dp)
         ) {
             Text(
-                text = stringResource(id = R.string.authors),
+                text = stringResource(id = R.string.about_kde_connect_authors),
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -315,7 +236,6 @@ private fun AuthorsCard(aboutData: AboutData) {
                 Text(
                     text = stringResource(id = footerResId),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 4.dp)
                 )
             }
         }
@@ -355,6 +275,7 @@ private fun AboutScreenPreview() {
                 onReportBugClicked = {},
                 onDonateClicked = {},
                 onSourceCodeClicked = {},
+                onOriginalSourceCodeClicked = {},
                 onLicensesClicked = {},
                 onAboutKdeClicked = {},
                 onWebsiteClicked = {}

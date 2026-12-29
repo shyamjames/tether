@@ -16,9 +16,11 @@ val applicationAboutData = AboutData(
         name = R.string.kde_connect,
         icon = R.drawable.ic_tether,
         versionName = BuildConfig.VERSION_NAME,
-        bugURL = "https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&amp;component=android-application",
+        bugURL = "https://github.com/shyamjames/tether/issues",
+        sourceCodeURL = "https://github.com/shyamjames/tether",
+        // These are about KDE Connect, which Tether is based on
         websiteURL = "https://kdeconnect.kde.org/",
-        sourceCodeURL = "https://invent.kde.org/network/kdeconnect-android/",
+        originalSourceCodeURL = "https://invent.kde.org/network/kdeconnect-android/",
         donateURL = "https://kde.org/community/donations/?app=kdeconnect-android&source=in-app",
         authorsFooterText = R.string.everyone_else,
         authors = listOf(

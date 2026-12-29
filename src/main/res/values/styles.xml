@@ -57,6 +57,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item name="appBarLayoutStyle">@style/TetherAppBar</item>
         <item name="tabStyle">@style/TetherTabs</item>
         <item name="toolbarStyle">@style/TetherToolbar</item>
+        <item name="drawerArrowStyle">@style/TetherDrawerArrow</item>
         <item name="toolbarNavigationButtonStyle">@style/TetherNavigationButton</item>
 
         <item name="materialCardViewStyle">@style/KdeConnectCardStyle</item>
@@ -84,6 +85,10 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item name="android:paddingEnd">12dp</item>
         <item name="titleMarginStart">14dp</item>
         <item name="android:minHeight">72dp</item>
+    </style>
+
+    <style name="TetherDrawerArrow" parent="Widget.AppCompat.DrawerArrowToggle">
+        <item name="color">?attr/colorOnSurface</item>
     </style>
 
     <style name="TetherNavigationButton" parent="Widget.AppCompat.Toolbar.Button.Navigation">

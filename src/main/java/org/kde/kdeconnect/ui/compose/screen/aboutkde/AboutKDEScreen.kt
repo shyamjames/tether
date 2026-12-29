@@ -62,10 +62,6 @@ fun AboutKDEScreen(
         }
 
         item {
-            HtmlCard(stringResource(R.string.about_kde_report_bugs_or_wishes))
-        }
-
-        item {
             HtmlCard(stringResource(R.string.about_kde_join_kde))
         }
 

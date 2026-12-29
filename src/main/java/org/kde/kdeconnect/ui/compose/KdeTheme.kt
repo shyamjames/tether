@@ -6,6 +6,7 @@
 
 package org.kde.kdeconnect.ui.compose
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.Context
@@ -58,7 +59,11 @@ fun KdeTheme(context : Context, content: @Composable () -> Unit) {
         surfaceContainerHigh = color(R.color.tether_surface_container_high),
         surfaceContainerHighest = color(R.color.tether_surface_container_highest),
     ).let { if (ThemeUtil.isBlack) it.copy(surface = Color.Black) else it }
-    CompositionLocalProvider(LocalTetherColors provides if (isDark) DarkColors else LightColors) {
+    CompositionLocalProvider(
+        LocalTetherColors provides if (isDark) DarkColors else LightColors,
+        // Black by default, which can't be read in the dark theme outside of a Surface
+        LocalContentColor provides colorScheme.onSurface,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = TetherTypography,

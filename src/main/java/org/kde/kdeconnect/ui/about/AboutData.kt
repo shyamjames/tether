@@ -15,6 +15,7 @@ data class AboutData(@StringRes val name: Int,
                      val bugURL: String? = null,
                      val websiteURL: String? = null,
                      val sourceCodeURL: String? = null,
+                     val originalSourceCodeURL: String? = null,
                      val donateURL: String? = null,
                      @StringRes val authorsFooterText: Int? = null,
                      val authors: List<AboutPerson> = mutableListOf()

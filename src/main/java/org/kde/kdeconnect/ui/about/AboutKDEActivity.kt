@@ -6,18 +6,17 @@
 
 package org.kde.kdeconnect.ui.about
 
+import org.kde.kdeconnect.ui.compose.KdeTopAppBar
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.screen.aboutkde.AboutKDEScreen
@@ -38,29 +37,25 @@ class AboutKDEActivity : AppCompatActivity() {
                         )
                     }
                 ) { padding ->
-                    AboutKDEScreen(
-                        contentPadding = padding
-                    )
+                    // The bar is see-through, so nothing can scroll behind it
+                    Box(Modifier.padding(top = padding.calculateTopPadding())) {
+                        AboutKDEScreen(
+                            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding())
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AboutKDETopBar(
     onNavigateBack: () -> Unit
 ) {
-    TopAppBar(
-        title = { Text(stringResource(R.string.about_kde)) },
-        navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_arrow_back_black_24dp),
-                    contentDescription = "Back"
-                )
-            }
-        }
+    KdeTopAppBar(
+        title = stringResource(R.string.about_kde),
+        navIconDescription = stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
+        navIconOnClick = onNavigateBack
     )
 }
