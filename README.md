@@ -1,3 +1,38 @@
+# Tether
+
+Tether is an **unofficial fork** of the [KDE Connect Android app](https://invent.kde.org/network/kdeconnect-android). It is not made, endorsed or supported by KDE.
+
+It connects your phone to your computer and works with the regular [KDE Connect desktop app](https://invent.kde.org/network/kdeconnect-kde).
+
+## What's different from KDE Connect
+
+- **Media control works with Apple Music.** Play, pause, next and previous are sent as media keys, because Apple Music ignores the commands KDE Connect normally sends.
+- **It installs next to the official app**, with its own name, icon and app ID (`io.github.shyamjames.connect`). It has to be paired separately.
+
+A new interface is planned.
+
+## Reporting problems
+
+Please report problems with Tether in this repository, not to KDE. If a problem also happens in the official app, report it on [KDE's Bugzilla](https://bugs.kde.org).
+
+## Building
+
+You need the Android SDK and a recent JDK.
+
+```
+./gradlew assembleDebug
+```
+
+## Credits and license
+
+Almost all of this app is the work of the KDE Connect developers and translators. The original copyright notices are kept in the source files.
+
+Like KDE Connect, it is licensed under the [GNU GPL v2](https://www.gnu.org/licenses/gpl-2.0.html) and [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html). See the [LICENSES](LICENSES) folder.
+
+---
+
+The original KDE Connect README follows.
+
 # KDE Connect - Android app
 
 KDE Connect is a multi-platform app that allows your devices to communicate (eg: your phone and your computer).

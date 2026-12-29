@@ -1,3 +1,4 @@
+import java.util.Properties
 import com.android.build.api.instrumentation.AsmClassVisitorFactory
 import com.android.build.api.instrumentation.ClassContext
 import com.android.build.api.instrumentation.ClassData
@@ -35,11 +36,17 @@ kotlin {
     }
 }
 
+// Tether release signing. The key and its passwords live outside the repository.
+val tetherSigning = Properties().apply {
+    val file = File(System.getProperty("user.home"), ".config/tether-signing/signing.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 android {
     namespace = "org.kde.kdeconnect_tp"
     compileSdk = 37
     defaultConfig {
-        applicationId = "org.kde.kdeconnect_tp"
+        applicationId = "io.github.shyamjames.connect"
         minSdk = 23 // https://apilevels.com/
         targetSdk = 37
         versionCode = 13708
@@ -80,6 +87,14 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (!tetherSigning.isEmpty) {
+            create("tether") {
+                storeFile = file(tetherSigning.getProperty("storeFile"))
+                storePassword = tetherSigning.getProperty("storePassword")
+                keyAlias = tetherSigning.getProperty("keyAlias")
+                keyPassword = tetherSigning.getProperty("keyPassword")
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -90,6 +105,7 @@ android {
             versionNameSuffix = "-debug"
         }
         getByName("release") {
+            signingConfig = signingConfigs.findByName("tether")
             isMinifyEnabled = true
             isShrinkResources = true
         }
