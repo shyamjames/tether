@@ -32,7 +32,13 @@ You need the Android SDK and a recent JDK.
 
 ## Credits and license
 
-Almost all of this app is the work of the KDE Connect developers and translators. The original copyright notices are kept in the source files.
+**Almost all of this app is the work of the [KDE Connect](https://kdeconnect.kde.org/) developers and translators.** Tether mostly changes how it looks. The authors are listed in the About page of the app, and their copyright notices are kept in the source files. If you like it, please consider [donating to KDE](https://kde.org/community/donations/).
+
+Tether is a modified version of KDE Connect for Android, changed by Shyam James since December 2026. The [commit history](https://github.com/shyamjames/tether/commits/tether) shows every change.
+
+The font is [Instrument Sans](https://github.com/Instrument/instrument-sans) (SIL Open Font License 1.1). The operating system logos are from [Simple Icons](https://simpleicons.org) (CC0 1.0).
+
+KDE is a registered trademark of KDE e.V. Other names and logos are trademarks of their respective owners, and don't imply any affiliation or endorsement.
 
 Like KDE Connect, it is licensed under the [GNU GPL v2](https://www.gnu.org/licenses/gpl-2.0.html) and [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html). See the [LICENSES](LICENSES) folder.
 

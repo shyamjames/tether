@@ -353,7 +353,11 @@ tasks.named("generateLicenseReport") {
     val outputFile = file("$licenseResDir/raw/license")
     val inputFiles = files(
         layout.projectDirectory.file("COPYING"),
-        layout.buildDirectory.file("reports/dependency-license/THIRD-PARTY-NOTICES.txt")
+        layout.buildDirectory.file("reports/dependency-license/THIRD-PARTY-NOTICES.txt"),
+        // The font and the logos of operating systems
+        layout.projectDirectory.file("LICENSES/OFL-1.1-InstrumentSans.txt"),
+        layout.projectDirectory.file("LICENSES/SimpleIcons-NOTICE.txt"),
+        layout.projectDirectory.file("LICENSES/CC0-1.0.txt"),
     )
     outputs.file(outputFile)
     doLast {
