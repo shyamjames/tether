@@ -20,6 +20,7 @@ Since version 1.1.0, Tether asks GitHub once a day if there's a new version, and
 - **It installs next to the official app**, with its own name, icon and app ID (`io.github.shyamjames.connect`). It has to be paired separately.
 - **A new design** for every page, with light and dark themes and a redesigned media player.
 - **Nicknames and logos** for your devices.
+- **Copies one-time codes** (OTPs) from your SMS messages to the clipboard of your computer, if you turn it on.
 - **It updates itself** from the releases of this repository, if you want it to.
 - **Copying from the computer says what arrived** and from which device. Single words aren't shown, since they could be passwords.
 
