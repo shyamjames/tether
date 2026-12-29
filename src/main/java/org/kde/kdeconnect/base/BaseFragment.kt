@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.viewbinding.ViewBinding
+import org.kde.kdeconnect.ui.MainActivity
 
 abstract class BaseFragment<VB: ViewBinding> : Fragment() {
 
@@ -28,6 +29,7 @@ abstract class BaseFragment<VB: ViewBinding> : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        (activity as? MainActivity)?.setToolbarVisible(true) // The home screen hides it
         setActionBarText(null, null) // Clear text from previous screen
         _binding = onInflateBinding(inflater, container, savedInstanceState)
         return binding.root

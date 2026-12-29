@@ -24,6 +24,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -31,10 +32,13 @@ import androidx.core.view.GravityCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.get
 import androidx.core.view.size
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
+import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.navigation.NavigationView
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.Device
@@ -175,7 +179,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
             !showScreenFromIntent(intent) -> {
                 Log.i(TAG, "Loading selected device from persistent storage")
-                onDeviceSelected(preferences.getString(STATE_SELECTED_DEVICE, null))
+                onDeviceSelected(preferences.getString(STATE_SELECTED_DEVICE, null) ?: defaultDeviceId())
             }
         }
 
@@ -336,6 +340,37 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             mCurrentMenuEntry = MENU_ENTRY_ADD_DEVICE
             mNavigationView.setCheckedItem(mCurrentMenuEntry)
             setContentFragment(PairingFragment())
+        }
+    }
+
+    /** The device to open the app with when none was selected: a paired one, preferably connected. */
+    private fun defaultDeviceId(): String? = KdeConnect.getInstance().devices.values
+        .filter { it.isPaired }
+        .maxByOrNull { it.isReachable }
+        ?.deviceId
+
+    val hasDrawer: Boolean
+        get() = mDrawerLayout != null
+
+    fun openDrawer() {
+        mDrawerLayout?.openDrawer(mNavigationView)
+    }
+
+    /** Shows the pairing screen without forgetting the current device, so going back returns to it. */
+    fun openPairingScreen() {
+        mCurrentMenuEntry = MENU_ENTRY_ADD_DEVICE
+        mNavigationView.setCheckedItem(mCurrentMenuEntry)
+        mainFragmentCallback.isEnabled = mCurrentDevice != null
+        setContentFragment(PairingFragment())
+    }
+
+    /** The home screen draws its own header behind the status bar, every other screen uses the toolbar. */
+    fun setToolbarVisible(visible: Boolean) {
+        val appBar = binding.toolbarLayout.root
+        if (appBar.isVisible == visible) return
+        appBar.isVisible = visible
+        binding.container.updateLayoutParams<CoordinatorLayout.LayoutParams> {
+            behavior = if (visible) AppBarLayout.ScrollingViewBehavior() else null
         }
     }
 

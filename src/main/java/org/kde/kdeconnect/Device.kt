@@ -336,6 +336,9 @@ class Device private constructor(
     val isReachable: Boolean
         get() = links.isNotEmpty()
 
+    val linkNames: List<String>
+        get() = links.map { it.name }
+
     fun addLink(link: BaseLink) {
         var unsent = emptyList<NetworkPacketWithCallback>()
         synchronized(sendChannel) {

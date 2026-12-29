@@ -16,12 +16,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.annotation.StringRes
 import androidx.annotation.UiThread
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.viewModels
@@ -29,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.preference.PreferenceManager
 import kotlinx.coroutines.launch
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.kde.kdeconnect.BackgroundService
@@ -41,12 +43,20 @@ import org.kde.kdeconnect.extensions.setupBottomPadding
 import org.kde.kdeconnect.helpers.security.SslHelper
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.battery.BatteryPlugin
-import org.kde.kdeconnect.plugins.connectivityreport.ConnectivityReportPlugin
+import org.kde.kdeconnect.plugins.clipboard.ClipboardPlugin
+import org.kde.kdeconnect.plugins.mousepad.MousePadPlugin
+import org.kde.kdeconnect.plugins.mpris.MprisPlugin
+import org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin
+import org.kde.kdeconnect.plugins.share.SharePlugin
 import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.screen.device.DeviceErrorScreen
 import org.kde.kdeconnect.ui.compose.screen.device.DevicePairingScreen
 import org.kde.kdeconnect.ui.compose.screen.device.DeviceViewModel
-import org.kde.kdeconnect.ui.compose.screen.device.PluginsScreen
+import org.kde.kdeconnect.ui.compose.screen.home.HomeAction
+import org.kde.kdeconnect.ui.compose.screen.home.HomeCommand
+import org.kde.kdeconnect.ui.compose.screen.home.HomeDevice
+import org.kde.kdeconnect.ui.compose.screen.home.HomeScreen
+import org.kde.kdeconnect.ui.compose.screen.home.HomeUiState
 import org.kde.kdeconnect_tp.R
 import org.kde.kdeconnect_tp.databinding.ActivityDeviceBinding
 
@@ -102,66 +112,9 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
             menu.clear()
             val device = device ?: return
 
-            //Plugins button list
-            val menuEntries: Collection<Plugin.PluginUiMenuEntry> = if (device.isReachable) {
-                device.loadedPlugins.values.flatMap { it.getUiMenuEntries() }
-            } else {
-                emptyList()
-            }
-            for (p in menuEntries) {
-                menu.add(p.name).setOnMenuItemClickListener {
-                    p.onClick(requireActivity())
-                    true
-                }
-            }
-            if (device.isPaired || device.isReachable) {
-                val intent = PluginSettingsActivity.createIntent(requireActivity(), deviceId)
-                menu.add(R.string.device_menu_plugins).setOnMenuItemClickListener {
-                    startActivity(intent)
-                    true
-                }
-            }
-            if (device.isReachable) {
-                val builder = MaterialAlertDialogBuilder(requireContext())
-                builder.setTitle(requireContext().resources.getString(R.string.encryption_info_title))
-                builder.setPositiveButton(requireContext().resources.getString(R.string.ok)) { dialog, _ ->
-                    dialog.dismiss()
-                }
-                builder.setMessage(
-                    "${
-                        requireContext().resources.getString(R.string.my_device_fingerprint)
-                    } \n ${
-                        SslHelper.getCertificateHash(SslHelper.certificate)
-                    } \n\n ${
-                        requireContext().resources.getString(R.string.remote_device_fingerprint)
-                    } \n ${
-                        SslHelper.getCertificateHash(device.certificate)
-                    } \n\n ${
-                        requireContext().resources.getString(R.string.protocol_version)
-                    } ${
-                        device.protocolVersion
-                    }"
-                )
-                menu.add(R.string.encryption_info_title).setOnMenuItemClickListener {
-                    builder.show()
-                    true
-                }
-            }
-            if (device.isPaired) {
-                menu.add(R.string.device_menu_unpair).setOnMenuItemClickListener {
-                    device.apply {
-                        // Remove listener so buttons don't show for an instant before changing the view
-                        removePairingCallback(pairingCallback)
-                        removePluginsChangedListener(pluginsChangedListener)
-                        unpair()
-                    }
-                    (activity as? MainActivity)?.onDeviceSelected(null)
-                    true
-                }
-            }
-            if (device.pairStatus == PairingHandler.PairState.Requested) {
-                menu.add(R.string.cancel_pairing).setOnMenuItemClickListener {
-                    device.cancelPairing()
+            for ((name, onClick) in menuItems(device)) {
+                menu.add(name).setOnMenuItemClickListener {
+                    onClick()
                     true
                 }
             }
@@ -170,6 +123,154 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
         override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
             return true
         }
+    }
+
+    private fun menuItems(device: Device): List<Pair<String, () -> Unit>> = buildList {
+        if (device.isReachable) {
+            device.loadedPlugins.values.flatMap { it.getUiMenuEntries() }.forEach { entry ->
+                add(entry.name to { entry.onClick(requireActivity()) })
+            }
+        }
+        if (device.isPaired || device.isReachable) {
+            add(getString(R.string.device_menu_plugins) to {
+                startActivity(PluginSettingsActivity.createIntent(requireActivity(), deviceId))
+            })
+        }
+        if (device.isReachable) {
+            add(getString(R.string.encryption_info_title) to { showEncryptionInfo(device) })
+        }
+        if (device.isPaired) {
+            add(getString(R.string.device_menu_unpair) to {
+                device.apply {
+                    // Remove listener so buttons don't show for an instant before changing the view
+                    removePairingCallback(pairingCallback)
+                    removePluginsChangedListener(pluginsChangedListener)
+                    unpair()
+                }
+                (activity as? MainActivity)?.onDeviceSelected(null)
+            })
+        }
+        if (device.pairStatus == PairingHandler.PairState.Requested) {
+            add(getString(R.string.cancel_pairing) to { device.cancelPairing() })
+        }
+    }
+
+    private fun showEncryptionInfo(device: Device) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.encryption_info_title)
+            .setPositiveButton(R.string.ok) { dialog, _ -> dialog.dismiss() }
+            .setMessage(
+                "${getString(R.string.my_device_fingerprint)} \n ${SslHelper.getCertificateHash(SslHelper.certificate)} \n\n " +
+                    "${getString(R.string.remote_device_fingerprint)} \n ${SslHelper.getCertificateHash(device.certificate)} \n\n " +
+                    "${getString(R.string.protocol_version)} ${device.protocolVersion}"
+            )
+            .show()
+    }
+
+    /** Lists the plugins that are missing permissions, and explains the one that gets picked. */
+    private fun showMissingPermissions(plugins: List<Pair<Plugin, Boolean>>) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.home_permissions_needed)
+            .setItems(plugins.map { (plugin, _) -> plugin.displayName }.toTypedArray()) { _, which ->
+                val (plugin, isOptional) = plugins[which]
+                val dialog = if (isOptional) plugin.optionalPermissionExplanationDialog else plugin.permissionExplanationDialog
+                dialog.show(childFragmentManager, null)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun homeState(device: Device): HomeUiState {
+        val activity = requireActivity()
+        val isConnected = device.isReachable
+        val shareButtons = device.getPlugin<SharePlugin>()?.getUiButtons().orEmpty()
+        val touchpadButtons = device.getPlugin<MousePadPlugin>()?.getUiButtons().orEmpty()
+        val mediaButtons = device.getPlugin<MprisPlugin>()?.getUiButtons().orEmpty()
+        val clipboardPlugin = device.getPlugin<ClipboardPlugin>()
+        // The clipboard action is a button or a menu entry depending on whether it can sync automatically
+        val sendClipboard: (() -> Unit)? = clipboardPlugin?.getUiButtons()?.firstOrNull()?.let { { it.onClick(activity) } }
+            ?: clipboardPlugin?.getUiMenuEntries()?.firstOrNull()?.let { { it.onClick(activity) } }
+
+        val actions = if (!isConnected) emptyList() else buildList {
+            shareButtons.firstOrNull()?.let { add(HomeAction(getString(R.string.send_files), R.drawable.ic_home_file) { it.onClick(activity) }) }
+            sendClipboard?.let { add(HomeAction(getString(R.string.home_clipboard), R.drawable.ic_home_clipboard, it)) }
+            touchpadButtons.firstOrNull()?.let {
+                val label = if (it.iconRes == R.drawable.touchpad_plugin_action_24dp) getString(R.string.home_touchpad) else it.name
+                add(HomeAction(label, R.drawable.ic_home_touchpad) { it.onClick(activity) })
+            }
+            mediaButtons.firstOrNull()?.let { add(HomeAction(getString(R.string.home_media), R.drawable.ic_home_media) { it.onClick(activity) }) }
+        }
+
+        val runCommandPlugin = device.getPlugin<RunCommandPlugin>()
+        val commands = runCommandPlugin?.commandList.orEmpty()
+        val openCommands = runCommandPlugin?.getUiButtons()?.firstOrNull()
+
+        // Everything that doesn't have its own place in the screen goes in the menu
+        val menu = buildList {
+            if (isConnected) {
+                val shownPlugins = setOfNotNull(
+                    device.getPlugin<SharePlugin>(), clipboardPlugin, device.getPlugin<MousePadPlugin>(),
+                    device.getPlugin<MprisPlugin>(), runCommandPlugin.takeIf { commands.isNotEmpty() },
+                )
+                val otherButtons = device.loadedPlugins.values.filter { it !in shownPlugins }.flatMap { it.getUiButtons() } +
+                    touchpadButtons.drop(1)
+                otherButtons.forEach { button -> add(button.name to { button.onClick(activity) }) }
+                val missingPermissions = device.pluginsWithoutPermissions.values.map { it to false } +
+                    device.pluginsWithoutOptionalPermissions.values.map { it to true }
+                val enabledMissing = missingPermissions.filter { (plugin, _) -> device.isPluginEnabled(plugin.pluginKey) }
+                if (enabledMissing.isNotEmpty()) {
+                    add(getString(R.string.home_permissions_needed) to { showMissingPermissions(enabledMissing) })
+                }
+            }
+            addAll(menuItems(device))
+        }
+
+        val battery = device.getPlugin<BatteryPlugin>()?.remoteBatteryInfo?.takeIf { it.currentCharge in 0..100 }
+        return HomeUiState(
+            device = HomeDevice(device),
+            batteryText = battery?.let {
+                getString(if (it.isCharging) R.string.home_battery_charging else R.string.home_battery, it.currentCharge)
+            },
+            linkText = when {
+                "LanLink" in device.linkNames -> getString(R.string.home_local_network)
+                "BluetoothLink" in device.linkNames -> getString(R.string.home_bluetooth)
+                else -> null
+            },
+            otherDevices = KdeConnect.getInstance().devices.values
+                .filter { it.isPaired && it.deviceId != device.deviceId }
+                .sortedWith(compareByDescending<Device> { it.isReachable }.thenBy { it.name })
+                .map { HomeDevice(it) },
+            mprisPlugin = device.getPlugin<MprisPlugin>().takeIf { isConnected },
+            actions = actions,
+            commands = if (isConnected) commands.take(2).map { command ->
+                HomeCommand(command.name) {
+                    runCommandPlugin?.runCommand(command.key)
+                    Toast.makeText(activity, getString(R.string.home_command_sent, command.name), Toast.LENGTH_SHORT).show()
+                }
+            } else emptyList(),
+            onAllCommands = { openCommands?.onClick?.invoke(activity) },
+            menu = menu,
+        )
+    }
+
+    /** Saves it as the theme preference, the same one that can be changed in the settings. */
+    private fun setDarkTheme(isDark: Boolean) {
+        val theme = if (isDark) ThemeUtil.DARK_MODE else ThemeUtil.LIGHT_MODE
+        PreferenceManager.getDefaultSharedPreferences(requireContext()).edit { putString(SettingsFragment.KEY_APP_THEME, theme) }
+        ThemeUtil.applyTheme(theme)
+    }
+
+    private val deviceListChangedCallback = KdeConnect.DeviceListChangedCallback { activity?.runOnUiThread { refreshUI() } }
+
+    override fun onStart() {
+        super.onStart()
+        KdeConnect.getInstance().addDeviceListChangedCallback("DeviceFragment", deviceListChangedCallback)
+        refreshUI()
+    }
+
+    override fun onStop() {
+        KdeConnect.getInstance().removeDeviceListChangedCallback("DeviceFragment")
+        super.onStop()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -235,11 +336,9 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
         //Once in-app, there is no point in keep displaying the notification if any
         device.hidePairingNotification()
 
-        if (device.isPaired && device.isReachable) {
-            displayBatteryInfoIfPossible()
-        } else {
-            setActionBarSubtitle(null)
-        }
+        val mainActivity = activity as? MainActivity
+        val homeState = if (device.isPaired) homeState(device) else null
+        mainActivity?.setToolbarVisible(homeState == null)
 
         binding.deviceView.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -249,43 +348,16 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                     val pairingErrorMessage by viewModel.pairingErrorMessage.collectAsStateWithLifecycle()
 
                     when (device.pairStatus) {
-                        PairingHandler.PairState.Paired -> {
-                            if (device.isReachable) {
-                                val pluginsWithButtons =
-                                    device.loadedPlugins.values.flatMap { plugin -> plugin.getUiButtons() }
-                                val pluginsNeedPermissions =
-                                    device.pluginsWithoutPermissions.values.filter { plugin ->
-                                        device.isPluginEnabled(plugin.pluginKey)
-                                    }
-                                val pluginsNeedOptionalPermissions =
-                                    device.pluginsWithoutOptionalPermissions.values.filter { plugin ->
-                                        device.isPluginEnabled(plugin.pluginKey)
-                                    }
-                                PluginsScreen(
-                                    pluginsWithButtons = pluginsWithButtons,
-                                    pluginsNeedPermissions = pluginsNeedPermissions,
-                                    pluginsNeedOptionalPermissions = pluginsNeedOptionalPermissions,
-                                    onButtonClick = { button -> button.onClick(requireActivity()) },
-                                    actionNeedPermissions = { plugin ->
-                                        plugin.permissionExplanationDialog.show(
-                                            childFragmentManager,
-                                            null
-                                        )
-                                    },
-                                    actionNeedOptionalPermissions = { plugin ->
-                                        plugin.optionalPermissionExplanationDialog.show(
-                                            childFragmentManager,
-                                            null
-                                        )
-                                    }
-                                )
-                            } else {
-                                DeviceErrorScreen(
-                                    message = stringResource(id = R.string.unreachable_description),
-                                    isRefreshing = isRefreshing,
-                                    onRefresh = { refreshDevicesAction() }
-                                )
-                            }
+                        PairingHandler.PairState.Paired -> homeState?.let { state ->
+                            HomeScreen(
+                                state = state,
+                                isRefreshing = isRefreshing,
+                                onOpenDrawer = mainActivity?.takeIf { it.hasDrawer }?.let { { it.openDrawer() } },
+                                onSetDarkTheme = { setDarkTheme(it) },
+                                onPairNew = { mainActivity?.openPairingScreen() },
+                                onSelectDevice = { mainActivity?.onDeviceSelected(it) },
+                                onRetry = { refreshDevicesAction() },
+                            )
                         }
 
                         else -> if (!device.isReachable) {
@@ -362,46 +434,4 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
             }
         }
 
-
-    /**
-     * This method tries to display status info (battery and connectivity) for the remote device.
-     */
-    private fun displayBatteryInfoIfPossible() {
-        val batteryPlugin = device?.getPlugin<BatteryPlugin>()
-        val connectivityPlugin = device?.getPlugin<ConnectivityReportPlugin>()
-
-        val batteryInfo = batteryPlugin?.remoteBatteryInfo
-        val batteryStatus = if (batteryInfo != null) {
-            @StringRes
-            val resId = when {
-                batteryInfo.isCharging -> R.string.battery_status_charging_format
-                BatteryPlugin.isLowBattery(batteryInfo) -> R.string.battery_status_low_format
-                else -> R.string.battery_status_format
-            }
-            activity?.getString(resId, batteryInfo.currentCharge)
-        } else {
-            null
-        }
-
-        val connectivityInfoMap = connectivityPlugin?.remoteConnectivityInfo
-        val connectivityStatus = if (!connectivityInfoMap.isNullOrEmpty()) {
-            connectivityInfoMap.values
-                .map { it.networkType }
-                .filter { it.isNotEmpty() }
-                .distinct()
-                .joinToString(", ")
-                .ifEmpty { null }
-        } else {
-            null
-        }
-
-        val fullSubtitle = when {
-            batteryStatus != null && connectivityStatus != null -> "$batteryStatus  •  $connectivityStatus"
-            batteryStatus != null -> batteryStatus
-            connectivityStatus != null -> connectivityStatus
-            else -> null
-        }
-
-        setActionBarSubtitle(fullSubtitle)
-    }
 }

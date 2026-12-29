@@ -1,0 +1,29 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Shyam James
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ */
+
+package org.kde.kdeconnect.ui.compose.screen.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+
+/** A flat, usually see-through, surface that lets the gradient behind it show. */
+internal class GlassColors(val fill: Color, val edge: Color = Color.Transparent)
+
+internal fun Modifier.glass(shape: Shape, colors: GlassColors): Modifier = this
+    .clip(shape)
+    .background(colors.fill)
+    .border(1.dp, colors.edge, shape)
+
+internal fun Modifier.glassButton(shape: Shape, colors: GlassColors, onClick: () -> Unit): Modifier = this
+    .glass(shape, colors)
+    .clickable(role = Role.Button, onClick = onClick)
