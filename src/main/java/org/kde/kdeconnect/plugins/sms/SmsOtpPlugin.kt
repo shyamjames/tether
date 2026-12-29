@@ -1,8 +1,9 @@
 /*
- * SPDX-FileCopyrightText: 2026 The KDE Connect Team
+ * SPDX-FileCopyrightText: 2026 Shyam James
  *
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
+
 package org.kde.kdeconnect.plugins.sms
 
 import android.Manifest
@@ -15,7 +16,9 @@ import android.os.Looper
 import android.provider.Telephony
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.DialogFragment
 import org.kde.kdeconnect.NetworkPacket
+import org.kde.kdeconnect.helpers.CompanionDeviceHelper
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect_tp.R
@@ -48,9 +51,25 @@ class SmsOtpPlugin : Plugin() {
 
     override val isEnabledByDefault: Boolean = false
 
-    override val permissionExplanation: Int = R.string.sms_otp_permission_explanation
-
     override val requiredPermissions: Array<String> = arrayOf(Manifest.permission.RECEIVE_SMS)
+
+    override fun checkRequiredPermissions(): Boolean =
+        super.checkRequiredPermissions() && !CompanionDeviceHelper.isAssociationMissing(context)
+
+    override val permissionExplanationDialog: DialogFragment
+        get() {
+            val needsAssociation = CompanionDeviceHelper.isAssociationMissing(context)
+            return SmsOtpPermissionsDialogFragment.Builder()
+                .setDeviceId(device.deviceId)
+                .setTitle(displayName)
+                .setMessage(if (needsAssociation) R.string.sms_otp_association_explanation else R.string.sms_otp_permission_explanation)
+                .setPositiveButton(R.string.ok)
+                .setNegativeButton(R.string.cancel)
+                .create()
+        }
+
+    override fun onDeviceUnpaired(context: Context, deviceId: String) =
+        CompanionDeviceHelper.disassociate(context, deviceId)
 
     override val supportedPacketTypes: Array<String> = emptyArray()
 

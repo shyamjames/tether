@@ -404,6 +404,8 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="share_notifications_explanation">To see the progress when sending and receiving files you need to allow notifications</string>
     <string name="telepathy_permission_explanation">To read and write SMS from your desktop you need to give permission to SMS</string>
     <string name="sms_otp_permission_explanation">To copy one-time codes from SMS, Tether needs permission to receive SMS messages</string>
+    <string name="sms_otp_association_explanation">To copy one-time codes from SMS, Tether needs permission to receive SMS messages.\n\nAndroid also hides these codes until you link your computer. Turn on Bluetooth on both devices, make the computer visible in its Bluetooth settings, and choose it from the list.</string>
+    <string name="sms_otp_association_failed">The device wasn\'t linked, so one-time codes won\'t be copied</string>
     <string name="telephony_permission_explanation">To see phone calls on the desktop you need to give permission to phone call logs and phone state</string>
     <string name="telephony_optional_permission_explanation">To see a contact name instead of a phone number you need to give access to the phone\'s contacts</string>
     <string name="contacts_permission_explanation">To share your contacts book with the desktop, you need to give contacts permission</string>
