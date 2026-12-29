@@ -19,11 +19,13 @@ class PluginPreference : SwitchPreference {
     private val device: Device
     private val pluginKey: String
     private val listener: View.OnClickListener?
+    private val onPermissionsMissing: (Plugin) -> Unit
 
-    constructor(context: Context, pluginKey: String, device: Device, callback: PluginPreferenceCallback) : super(context) {
+    constructor(context: Context, pluginKey: String, device: Device, callback: PluginPreferenceCallback, onPermissionsMissing: (Plugin) -> Unit) : super(context) {
         layoutResource = R.layout.preference_with_button
         this.device = device
         this.pluginKey = pluginKey
+        this.onPermissionsMissing = onPermissionsMissing
 
         val info = getPluginInfo(pluginKey)
         title = info.displayName
@@ -50,6 +52,7 @@ class PluginPreference : SwitchPreference {
             isChecked = newState // It actually works on API<14
             onStateChanged(holder, newState)
             device.setPluginEnabled(pluginKey, newState)
+            if (newState) device.pluginsWithoutPermissions[pluginKey]?.let(onPermissionsMissing)
         }
 
         val content = holder.findViewById(R.id.content)

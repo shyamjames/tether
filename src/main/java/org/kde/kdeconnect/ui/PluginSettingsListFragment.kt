@@ -74,7 +74,10 @@ class PluginSettingsListFragment : PreferenceFragmentCompat() {
 
         val plugins = PluginFactory.sortPluginList(device.supportedPlugins)
         for (pluginKey in plugins) {
-            val pref = PluginPreference(preferenceManager.context, pluginKey, device, cb)
+            val pref = PluginPreference(preferenceManager.context, pluginKey, device, cb) { plugin ->
+                // Ask right away, since otherwise it looks like it's working
+                if (!childFragmentManager.isStateSaved) plugin.permissionExplanationDialog.show(childFragmentManager, null)
+            }
             preferenceScreen.addPreference(pref)
         }
     }
