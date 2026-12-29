@@ -12,7 +12,9 @@ import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Pair
+import android.view.KeyEvent
 import androidx.core.net.toUri
 import java.io.ByteArrayOutputStream
 
@@ -154,11 +156,28 @@ internal class MprisReceiverPlayer(
         }
     }
 
+    /**
+     * Send a media key directly to this player, as a headset button would.
+     *
+     * Some players (eg: Apple Music) ignore transport controls coming from us but do handle media keys.
+     * Players only have to handle the keys for the actions they advertise, so we don't send any others.
+     *
+     * @return false if the key was not sent, and transport controls should be used instead.
+     */
+    private fun sendMediaKey(keyCode: Int, requiredAction: Long): Boolean {
+        val actions = controller.playbackState?.actions ?: return false
+        if ((actions and requiredAction) == 0L) return false
+        val now = SystemClock.uptimeMillis()
+        if (!controller.dispatchMediaButtonEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))) return false
+        controller.dispatchMediaButtonEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+        return true
+    }
+
     fun playPause() {
         if (this.isPlaying()) {
-            controller.transportControls.pause()
+            pause()
         } else {
-            controller.transportControls.play()
+            play()
         }
     }
 
@@ -188,11 +207,15 @@ internal class MprisReceiverPlayer(
         }
 
     fun previous() {
-        controller.transportControls.skipToPrevious()
+        if (!sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS, PlaybackState.ACTION_SKIP_TO_PREVIOUS)) {
+            controller.transportControls.skipToPrevious()
+        }
     }
 
     fun next() {
-        controller.transportControls.skipToNext()
+        if (!sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT, PlaybackState.ACTION_SKIP_TO_NEXT)) {
+            controller.transportControls.skipToNext()
+        }
     }
 
     fun fastForward() {
@@ -204,11 +227,15 @@ internal class MprisReceiverPlayer(
     }
 
     fun play() {
-        controller.transportControls.play()
+        if (!sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY, PlaybackState.ACTION_PLAY)) {
+            controller.transportControls.play()
+        }
     }
 
     fun pause() {
-        controller.transportControls.pause()
+        if (!sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE, PlaybackState.ACTION_PAUSE)) {
+            controller.transportControls.pause()
+        }
     }
 
     fun stop() {
