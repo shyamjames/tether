@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The visible part (72 of 108) of the launcher icon, for use inside of the app -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+  <path
+      android:fillColor="#17324D"
+      android:pathData="M24,0h24a24,24 0 0 1 24,24v24a24,24 0 0 1 -24,24h-24a24,24 0 0 1 -24,-24v-24a24,24 0 0 1 24,-24z"/>
+  <group android:translateX="-18" android:translateY="-18">
+    <path
+      android:pathData="M42,66C42,48 66,60 66,42"
+      android:strokeWidth="5"
+      android:strokeLineCap="round"
+      android:strokeColor="#F4F1EA"/>
+<path
+      android:pathData="M33,66a9,9 0,1 1,18 0a9,9 0,1 1,-18 0z"
+      android:fillColor="#F4F1EA"/>
+<path
+      android:pathData="M57,42a9,9 0,1 1,18 0a9,9 0,1 1,-18 0z"
+      android:fillColor="#FF8A4C"/>
+  </group>
+</vector>

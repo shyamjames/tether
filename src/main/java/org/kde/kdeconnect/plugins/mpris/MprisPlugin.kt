@@ -486,6 +486,12 @@ class MprisPlugin : Plugin() {
 
     fun hasPlayer(player: MprisPlayer): Boolean = players.containsValue(player)
 
+    /** Asks for everything again, since the requests made while connecting can get lost. */
+    fun refreshPlayers() {
+        requestPlayerList()
+        players.keys.forEach { requestPlayerStatus(it) }
+    }
+
     private fun requestPlayerList() {
         val np = NetworkPacket(PACKET_TYPE_MPRIS_REQUEST).apply {
             this["requestPlayerList"] = true

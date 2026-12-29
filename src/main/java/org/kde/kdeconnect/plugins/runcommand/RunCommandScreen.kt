@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FloatingActionButton
@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -61,9 +62,11 @@ import org.kde.kdeconnect.ui.compose.KdeDropdownMenuItem
 import org.kde.kdeconnect.ui.compose.KdeOverflowMenu
 import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.KdeTopAppBar
+import org.kde.kdeconnect.ui.compose.LocalTetherColors
 import org.kde.kdeconnect.ui.compose.components.DeviceDisconnectedOverlay
+import org.kde.kdeconnect.ui.compose.components.GlassCard
+import org.kde.kdeconnect.ui.compose.glass
 import org.kde.kdeconnect_tp.R
-import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun RunCommandScreen(
@@ -179,6 +182,8 @@ fun RunCommandScreen(
                                             )
                                         }
                                     }
+                                    .padding(horizontal = 20.dp, vertical = 5.dp)
+                                    .glass(RoundedCornerShape(22.dp), LocalTetherColors.current.card)
                                     .combinedClickable(
                                         indication = ripple(),
                                         interactionSource = remember { MutableInteractionSource() },
@@ -192,21 +197,21 @@ fun RunCommandScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                                        .padding(horizontal = 18.dp, vertical = 12.dp)
                                 ) {
                                     Text(
                                         text = command.name,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
                                         text = command.command,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.Gray,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
@@ -270,7 +275,7 @@ private fun OutputCard(
         }
     }
 
-    Card(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(300.dp)

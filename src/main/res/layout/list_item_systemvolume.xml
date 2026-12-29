@@ -12,7 +12,9 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     android:id="@+id/sink_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="8dp"
+    app:cardBackgroundColor="@color/tether_glass"
+    app:strokeColor="@color/tether_glass_edge"
+    app:cardCornerRadius="22dp"
     app:cardElevation="0dp"
     app:contentPadding="8dp"
     app:strokeWidth="1dp">
@@ -31,7 +33,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingStart="14dp"
-            android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+            android:textAppearance="@style/TextAppearance.Tether.TitleMedium"
             tools:text="Device name" />
 
         <LinearLayout

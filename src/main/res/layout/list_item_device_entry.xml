@@ -59,7 +59,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                     android:singleLine="true"
                     android:text=""
                     android:textAppearance="?android:attr/textAppearanceSmall"
-                    android:textColor="#CC2222"
+                    android:textColor="?attr/colorError"
                     android:visibility="gone"
                     tools:text="Other (optional) info"
                     tools:visibility="gone"/>

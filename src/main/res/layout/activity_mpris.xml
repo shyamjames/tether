@@ -14,8 +14,9 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     android:layout_height="match_parent"
     tools:context="org.kde.kdeconnect.plugins.mpris.MprisActivity">
 
-    <!-- Keep in sync with toolbar.xml, copied here because it needs the nested TabLayout -->
+    <!-- Only shown for the sound outputs, the player draws its own buttons -->
     <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fitsSystemWindows="true">
@@ -24,11 +25,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize" />
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/mpris_tabs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

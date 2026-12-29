@@ -7,6 +7,7 @@ package org.kde.kdeconnect.ui
 
 import android.content.Context
 import android.os.Bundle
+import android.view.View
 import androidx.preference.PreferenceFragmentCompat
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.KdeConnect
@@ -57,6 +58,12 @@ open class PluginSettingsFragment : PreferenceFragmentCompat() {
         for (layout in layouts) {
             addPreferencesFromResource(layout)
         }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        listView.addItemDecoration(GlassListDecoration(requireContext()))
+        setDivider(null)
     }
 
     override fun onResume() {

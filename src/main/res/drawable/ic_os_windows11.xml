@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From Simple Icons (https://simpleicons.org), CC0-1.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="#000000"
+      android:pathData="M0 0H11.377V11.372H0ZM12.623 0H24V11.372H12.623ZM0 12.623H11.377V24H0Zm12.623 0H24V24H12.623"/>
+</vector>

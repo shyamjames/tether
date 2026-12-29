@@ -6,6 +6,11 @@
 
 package org.kde.kdeconnect.ui.compose.screen.home
 
+import org.kde.kdeconnect.ui.compose.rememberMenuSource
+import org.kde.kdeconnect.ui.compose.menuSource
+import org.kde.kdeconnect.ui.compose.MenuPanel
+import org.kde.kdeconnect.ui.compose.BlurOverlay
+import org.kde.kdeconnect.helpers.DeviceLogo
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -35,22 +40,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -60,18 +60,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -83,12 +78,30 @@ import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.DeviceType
 import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.plugins.mpris.MprisPlugin
-import org.kde.kdeconnect.ui.ThemeUtil
+import org.kde.kdeconnect.ui.compose.InstrumentSans
+import org.kde.kdeconnect.ui.compose.LocalTetherColors
+import org.kde.kdeconnect.ui.compose.GlassColors
+import org.kde.kdeconnect.ui.compose.glass
+import org.kde.kdeconnect.ui.compose.glassButton
 import org.kde.kdeconnect_tp.R
 import java.util.Calendar
 
-data class HomeDevice(val id: String, val name: String, @get:DrawableRes val iconRes: Int, val isConnected: Boolean) {
-    constructor(device: Device) : this(device.deviceId, device.name, device.deviceType.homeIcon(), device.isReachable)
+data class HomeDevice(
+    val id: String,
+    val name: String,
+    /** Its own name, which is different from [name] when the user has given it a nickname. */
+    val originalName: String,
+    @get:DrawableRes val typeIconRes: Int,
+    val logo: DeviceLogo?,
+    val isConnected: Boolean,
+) {
+    constructor(device: Device) : this(
+        device.deviceId, device.name, device.originalName, device.deviceType.homeIcon(), device.logo, device.isReachable
+    )
+
+    @get:DrawableRes
+    val iconRes: Int
+        get() = logo?.iconRes ?: typeIconRes
 }
 
 class HomeAction(val label: String, @get:DrawableRes val iconRes: Int, val onClick: () -> Unit)
@@ -109,81 +122,13 @@ class HomeUiState(
 )
 
 @DrawableRes
-private fun DeviceType.homeIcon(): Int = when (this) {
+internal fun DeviceType.homeIcon(): Int = when (this) {
     DeviceType.PHONE -> R.drawable.ic_home_phone
     DeviceType.TABLET -> R.drawable.ic_home_tablet
     DeviceType.LAPTOP -> R.drawable.ic_home_laptop
     DeviceType.TV -> R.drawable.ic_home_tv
     DeviceType.DESKTOP -> R.drawable.ic_home_desktop
 }
-
-/** A soft light in the background. The position and size are fractions of the screen, [falloff] is its opacity from the centre outwards. */
-private class Glow(
-    val color: Color,
-    val x: Float,
-    val y: Float,
-    val radiusX: Float,
-    val radiusY: Float,
-    val falloff: List<Float> = listOf(1f, 0f),
-)
-
-private class HomeColors(
-    val sky: List<Color>,
-    val warmGlow: Glow,
-    val coolGlow: Glow,
-    val ink: Color,
-    val muted: Color,
-    val faint: Color,
-    val edge: Color,
-    val line: Color,
-    val offline: Color,
-    val connected: Color,
-    val onSolid: Color,
-    val card: GlassColors,
-    val solid: GlassColors,
-    val inner: GlassColors,
-    val noAlbumArt: List<Color>,
-)
-
-/** Gold light on neutral white, the counterpart of the silver light on black of the dark theme. */
-private val LightColors = HomeColors(
-    sky = listOf(Color(0xFFE6E6E6), Color(0xFFF1F1F1), Color(0xFFE6E6E6)),
-    // Wide and without a bright centre, so the gold is a tint of the whole screen instead of a spot
-    warmGlow = Glow(Color(0xFFE9DAB2), x = 0.60f, y = 0.40f, radiusX = 1.20f, radiusY = 0.46f, falloff = listOf(1f, 0.92f, 0.66f, 0.34f, 0.10f, 0f)),
-    coolGlow = Glow(Color(0xFFDADADA), x = 0.08f, y = 0.44f, radiusX = 0.73f, radiusY = 0.30f),
-    ink = Color(0xFF0A0A0A), muted = Color(0xFF4D4D4D),
-    faint = Color(0x61FFFFFF), edge = Color(0xF2FFFFFF),
-    line = Color(0xFFA68A4C), offline = Color(0xFF7D7D7D), connected = Color(0xFF6B5626),
-    onSolid = Color(0xFFE6D3A0),
-    card = GlassColors(Color(0xA8FFFFFF), Color(0xF2FFFFFF)),
-    solid = GlassColors(Color(0xFF0A0A0A)),
-    inner = GlassColors(Color(0xB8FFFFFF)),
-    noAlbumArt = listOf(Color(0xFF0A0A0A), Color(0xFF6B5626), Color(0xFFE3CF9C)),
-)
-
-/** Only neutral shades: black, charcoal and silver. */
-private val DarkColors = HomeColors(
-    sky = listOf(Color(0xFF000000), Color(0xFF080808), Color(0xFF121212)),
-    warmGlow = Glow(Color(0xFF4A4A4A), x = 0.88f, y = 0.34f, radiusX = 0.74f, radiusY = 0.26f),
-    coolGlow = Glow(Color(0xFF2E2E2E), x = 0.08f, y = 0.44f, radiusX = 0.73f, radiusY = 0.30f),
-    ink = Color(0xFFF5F5F5), muted = Color(0xFFB5B5B5),
-    faint = Color(0x0DFFFFFF), edge = Color(0x29FFFFFF),
-    line = Color(0xFFE0E0E0), offline = Color(0xFF8A8A8A), connected = Color(0xFFE0E0E0),
-    onSolid = Color(0xFF0A0A0A),
-    card = GlassColors(Color(0x17FFFFFF), Color(0x29FFFFFF)),
-    solid = GlassColors(Color(0xFFF5F5F5)),
-    inner = GlassColors(Color(0x17FFFFFF)),
-    noAlbumArt = listOf(Color(0xFF1A1A1A), Color(0xFF5C5C5C), Color(0xFFBDBDBD)),
-)
-
-private val LocalHomeColors = staticCompositionLocalOf { LightColors }
-
-@OptIn(ExperimentalTextApi::class)
-private val InstrumentSans = FontFamily(
-    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold).map { weight ->
-        Font(R.font.instrument_sans, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
-    }
-)
 
 private fun textStyle(size: TextUnit, weight: FontWeight = FontWeight.Normal, lineHeight: TextUnit = 1.3.em) =
     TextStyle(fontFamily = InstrumentSans, fontSize = size, fontWeight = weight, lineHeight = lineHeight)
@@ -197,14 +142,30 @@ fun HomeScreen(
     onPairNew: () -> Unit,
     onSelectDevice: (String) -> Unit,
     onRetry: () -> Unit,
+    onCustomise: (nickname: String, logo: DeviceLogo?) -> Unit,
 ) {
-    val colors = if (isSystemInDarkTheme()) DarkColors else LightColors
-    CompositionLocalProvider(LocalHomeColors provides colors) {
+    var isMenuOpen by remember { mutableStateOf(false) }
+    var isCustomising by remember { mutableStateOf(false) }
+    val menuSource = rememberMenuSource()
+    val menu = listOf(stringResource(R.string.home_customise) to { isCustomising = true }) + state.menu
+    BlurOverlay(
+        isOpen = isMenuOpen || isCustomising,
+        onDismiss = {
+            isMenuOpen = false
+            isCustomising = false
+        },
+        overlay = {
+            MenuPanel(isMenuOpen, menuSource, menu, onDismiss = { isMenuOpen = false })
+            CustomisePanel(isCustomising, state.device) { nickname, logo ->
+                isCustomising = false
+                onCustomise(nickname, logo)
+            }
+        }
+    ) {
         Box(
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .drawBehind { drawSky(colors, isBlack = ThemeUtil.isBlack) }
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             Column(
@@ -222,7 +183,7 @@ fun HomeScreen(
                     Header(onOpenDrawer, onSetDarkTheme, onPairNew)
                     Greeting(state.device)
                     ThisDevice(isConnected = state.device.isConnected)
-                    DeviceCard(state, isRefreshing, onRetry)
+                    DeviceCard(state, isRefreshing, onRetry, onOpenMenu = { isMenuOpen = true }, Modifier.menuSource(menuSource))
                     OtherDevices(state.otherDevices, onSelectDevice)
                 }
                 if (state.commands.isNotEmpty()) {
@@ -235,25 +196,6 @@ fun HomeScreen(
                 }
             }
         }
-    }
-}
-
-private fun DrawScope.drawSky(colors: HomeColors, isBlack: Boolean) {
-    if (isBlack) {
-        drawRect(Color.Black)
-        return
-    }
-    drawRect(Brush.verticalGradient(colors.sky))
-    drawGlow(colors.coolGlow)
-    drawGlow(colors.warmGlow)
-}
-
-private fun DrawScope.drawGlow(glow: Glow) {
-    val center = Offset(size.width * glow.x, size.height * glow.y)
-    val radiusX = size.width * glow.radiusX
-    val radiusY = size.height * glow.radiusY
-    scale(scaleX = 1f, scaleY = radiusY / radiusX, pivot = center) {
-        drawCircle(Brush.radialGradient(glow.falloff.map { glow.color.copy(alpha = it) }, center, radiusX), radiusX, center)
     }
 }
 
@@ -276,7 +218,7 @@ private fun Header(onOpenDrawer: (() -> Unit)?, onSetDarkTheme: (Boolean) -> Uni
 
 @Composable
 private fun RoundButton(@DrawableRes iconRes: Int, description: String, onClick: () -> Unit) {
-    val colors = LocalHomeColors.current
+    val colors = LocalTetherColors.current
     IconBox(iconRes, description, onClick, tint = colors.ink, surface = colors.card)
 }
 
@@ -303,7 +245,7 @@ private fun IconBox(
 
 @Composable
 private fun Greeting(device: HomeDevice) {
-    val colors = LocalHomeColors.current
+    val colors = LocalTetherColors.current
     val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
         in 4..11 -> R.string.home_good_morning
         in 12..16 -> R.string.home_good_afternoon
@@ -327,7 +269,7 @@ private fun Greeting(device: HomeDevice) {
 
 @Composable
 private fun ThisDevice(isConnected: Boolean) {
-    val colors = LocalHomeColors.current
+    val colors = LocalTetherColors.current
     val type = DeviceHelper.deviceType
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -368,13 +310,13 @@ private fun ThisDevice(isConnected: Boolean) {
 private fun DrawScope.dotted() = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 5.dp.toPx()))
 
 @Composable
-private fun DeviceCard(state: HomeUiState, isRefreshing: Boolean, onRetry: () -> Unit) {
-    val colors = LocalHomeColors.current
+private fun DeviceCard(state: HomeUiState, isRefreshing: Boolean, onRetry: () -> Unit, onOpenMenu: () -> Unit, modifier: Modifier) {
+    val colors = LocalTetherColors.current
     val device = state.device
     val shape = RoundedCornerShape(32.dp)
     Column(
         verticalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .glass(shape, colors.card)
             .padding(start = 12.dp, end = 12.dp, top = 18.dp, bottom = 14.dp)
@@ -408,7 +350,10 @@ private fun DeviceCard(state: HomeUiState, isRefreshing: Boolean, onRetry: () ->
                     color = if (device.isConnected) colors.connected else colors.muted
                 )
             }
-            DeviceMenu(device.name, state.menu)
+            IconBox(
+                R.drawable.ic_home_more, stringResource(R.string.home_device_options, device.name),
+                onClick = onOpenMenu, tint = colors.ink
+            )
         }
         if (device.isConnected) {
             if (state.batteryText != null || state.linkText != null) {
@@ -439,31 +384,8 @@ private fun DeviceCard(state: HomeUiState, isRefreshing: Boolean, onRetry: () ->
 }
 
 @Composable
-private fun DeviceMenu(deviceName: String, items: List<Pair<String, () -> Unit>>) {
-    val colors = LocalHomeColors.current
-    var isOpen by remember { mutableStateOf(false) }
-    Box {
-        IconBox(
-            R.drawable.ic_home_more, stringResource(R.string.home_device_options, deviceName),
-            onClick = { isOpen = true }, tint = colors.ink
-        )
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            items.forEach { (name, onClick) ->
-                DropdownMenuItem(
-                    text = { Text(name, style = textStyle(15.sp)) },
-                    onClick = {
-                        isOpen = false
-                        onClick()
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun Chip(@DrawableRes iconRes: Int, text: String) {
-    val colors = LocalHomeColors.current
+    val colors = LocalTetherColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -504,6 +426,7 @@ private fun rememberNowPlaying(plugin: MprisPlugin): NowPlayingState? {
         }
         plugin.setPlayerStatusUpdatedHandler(MPRIS_HANDLER_ID, update)
         plugin.setPlayerListUpdatedHandler(MPRIS_HANDLER_ID, update)
+        plugin.refreshPlayers()
         onDispose {
             plugin.removePlayerStatusUpdatedHandler(MPRIS_HANDLER_ID)
             plugin.removePlayerListUpdatedHandler(MPRIS_HANDLER_ID)
@@ -518,7 +441,7 @@ private const val MPRIS_HANDLER_ID = "HomeScreen"
 @Composable
 private fun NowPlaying(plugin: MprisPlugin, deviceName: String, onOpen: (() -> Unit)?) {
     val media = rememberNowPlaying(plugin) ?: return
-    val colors = LocalHomeColors.current
+    val colors = LocalTetherColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -563,7 +486,7 @@ private fun NowPlaying(plugin: MprisPlugin, deviceName: String, onOpen: (() -> U
 @Composable
 private fun OtherDevices(devices: List<HomeDevice>, onSelect: (String) -> Unit) {
     if (devices.isEmpty()) return
-    val colors = LocalHomeColors.current
+    val colors = LocalTetherColors.current
     val gap = 14.dp
     Canvas(
         Modifier
@@ -598,7 +521,7 @@ private fun OtherDevices(devices: List<HomeDevice>, onSelect: (String) -> Unit) 
 
 @Composable
 private fun OtherDevice(device: HomeDevice, modifier: Modifier, onClick: () -> Unit) {
-    val colors = LocalHomeColors.current
+    val colors = LocalTetherColors.current
     val tint = if (device.isConnected) colors.ink else colors.muted
     val shape = RoundedCornerShape(26.dp)
     Column(
@@ -638,11 +561,11 @@ private fun Commands(commands: List<HomeCommand>, onAllCommands: () -> Unit) {
 }
 
 @Composable
-private fun Pill(
+internal fun Pill(
     text: String,
     modifier: Modifier = Modifier,
-    surface: GlassColors = LocalHomeColors.current.card,
-    tint: Color = LocalHomeColors.current.ink,
+    surface: GlassColors = LocalTetherColors.current.card,
+    tint: Color = LocalTetherColors.current.ink,
     onClick: () -> Unit,
 ) {
     Box(
@@ -658,7 +581,7 @@ private fun Pill(
 
 @Composable
 private fun Dock(actions: List<HomeAction>) {
-    val colors = LocalHomeColors.current
+    val colors = LocalTetherColors.current
     val shape = RoundedCornerShape(32.dp)
     Row(
         modifier = Modifier

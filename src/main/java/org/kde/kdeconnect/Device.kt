@@ -5,6 +5,9 @@
  */
 package org.kde.kdeconnect
 
+import org.kde.kdeconnect.helpers.DeviceLooks
+import org.kde.kdeconnect.helpers.DeviceLogo
+import androidx.core.content.ContextCompat
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -85,7 +88,7 @@ class Device private constructor(
      * Same as [name], but observable, so the UI can follow renames of the remote device.
      */
     val nameFlow: StateFlow<String>
-        field = MutableStateFlow(deviceInfo.name)
+        field = MutableStateFlow(DeviceLooks.nickname(context, deviceInfo.id) ?: deviceInfo.name)
 
     /**
      * Plugins that have matching capabilities.
@@ -159,15 +162,29 @@ class Device private constructor(
         fun onPluginsChanged(device: Device)
     }
 
+    /** The nickname the user gave to the device, or else [originalName]. */
     val name: String
+        get() = DeviceLooks.nickname(context, deviceId) ?: deviceInfo.name
+
+    /** The name that the device has given to itself. */
+    val originalName: String
         get() = deviceInfo.name
 
+    val logo: DeviceLogo?
+        get() = DeviceLooks.logo(context, deviceId)
+
+    fun setLooks(nickname: String, logo: DeviceLogo?) {
+        DeviceLooks.save(context, deviceId, nickname, logo)
+        nameFlow.value = name
+        KdeConnect.getInstance().onDeviceListChanged()
+    }
+
     val icon: Drawable
-        get() = deviceInfo.type.getIcon(context)
+        get() = ContextCompat.getDrawable(context, iconDrawable)!!
 
     val iconDrawable: Int
         @DrawableRes
-        get() = deviceInfo.type.toDrawableId()
+        get() = logo?.iconRes ?: deviceInfo.type.toDrawableId()
 
     val deviceType: DeviceType
         get() = deviceInfo.type
@@ -424,7 +441,7 @@ class Device private constructor(
             deviceInfo.name = newDeviceInfo.name
             deviceInfo.type = newDeviceInfo.type
             deviceInfo.protocolVersion = newDeviceInfo.protocolVersion
-            nameFlow.value = newDeviceInfo.name
+            nameFlow.value = name
             if (isPaired) {
                 deviceInfo.saveInSettings(context)
             }

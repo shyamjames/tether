@@ -14,7 +14,7 @@ import org.kde.kdeconnect_tp.R
  */
 val applicationAboutData = AboutData(
         name = R.string.kde_connect,
-        icon = R.drawable.icon,
+        icon = R.drawable.ic_tether,
         versionName = BuildConfig.VERSION_NAME,
         bugURL = "https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&amp;component=android-application",
         websiteURL = "https://kdeconnect.kde.org/",

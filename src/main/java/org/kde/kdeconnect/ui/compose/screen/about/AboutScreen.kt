@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +48,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
+import org.kde.kdeconnect.ui.compose.components.KdeCard
+import org.kde.kdeconnect.ui.compose.components.GlassCard
 import org.kde.kdeconnect.extensions.safeDrawingBottomPadding
 import org.kde.kdeconnect.ui.about.AboutData
 import org.kde.kdeconnect.ui.about.AboutPerson
@@ -114,8 +115,7 @@ private fun AppInfoCard(
     var firstTapMillis by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
 
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
+    KdeCard(
         onClick = {
             val clipboard = context.getSystemService<ClipboardManager>()!!
             clipboard.setPrimaryClip(ClipData.newPlainText("Version", aboutData.versionName))
@@ -138,8 +138,8 @@ private fun AppInfoCard(
                 tapCount = 1
                 firstTapMillis = currentMillis
             }
-        }
-    ) {
+        },
+        content = {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -153,7 +153,7 @@ private fun AppInfoCard(
             )
 
             Column(
-                modifier = Modifier.align(Alignment.CenterVertically)
+                modifier = Modifier.padding(start = 14.dp).align(Alignment.CenterVertically)
             ) {
                 Text(
                     text = stringResource(aboutData.name),
@@ -166,7 +166,8 @@ private fun AppInfoCard(
                 )
             }
         }
-    }
+        }
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -293,7 +294,7 @@ private fun ActionIconTextButton(
 
 @Composable
 private fun AuthorsCard(aboutData: AboutData) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

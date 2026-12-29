@@ -11,6 +11,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.preference.PreferenceManager
 import io.mockk.every
+import org.kde.kdeconnect.helpers.DeviceLogo
+import org.kde.kdeconnect.helpers.DeviceLooks
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
@@ -77,6 +79,7 @@ class DeviceTest {
         val trustedSettings = MockSharedPreference()
         trustedSettings.edit().putBoolean(deviceId, true).apply()
         every { context.getSharedPreferences("trusted_devices", Context.MODE_PRIVATE) } returns trustedSettings
+        every { context.getSharedPreferences("device_looks", Context.MODE_PRIVATE) } returns MockSharedPreference()
 
         // Store an untrusted device
         val untrustedSettings = MockSharedPreference()
@@ -256,6 +259,22 @@ class DeviceTest {
         Assert.assertEquals("phone", settings.getString("deviceType", "tablet"))
 
         TrustedDevices.removeTrustedDevice(context, device.deviceId)
+    }
+
+    @Test
+    fun nicknameReplacesNameUntilRemoved() {
+        val device = Device(context, "testDevice")
+        val originalName = device.name
+
+        DeviceLooks.save(context, "testDevice", "  My laptop ", DeviceLogo.ARCH)
+        Assert.assertEquals("My laptop", device.name)
+        Assert.assertEquals(originalName, device.originalName)
+        Assert.assertEquals(DeviceLogo.ARCH, device.logo)
+        Assert.assertNull(DeviceLooks.nickname(context, "otherDevice"))
+
+        DeviceLooks.save(context, "testDevice", " ", null)
+        Assert.assertEquals(originalName, device.name)
+        Assert.assertNull(device.logo)
     }
 
     @Test

@@ -81,6 +81,8 @@ class PluginSettingsListFragment : PreferenceFragmentCompat() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        listView.addItemDecoration(GlassListDecoration(requireContext()))
+        setDivider(null)
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N) {
             return // PacketStats not working in API < 24

@@ -5,6 +5,9 @@
  */
 package org.kde.kdeconnect.plugins.clipboard
 
+import androidx.core.net.toUri
+import android.os.Looper
+import android.os.Handler
 import android.Manifest
 import android.app.Activity
 import android.content.ClipData
@@ -43,7 +46,9 @@ class ClipboardPlugin : Plugin() {
         val content = np.getString("content")
         when (np.type) {
             (PACKET_TYPE_CLIPBOARD) -> {
+                val isNew = content != ClipboardListener.instance(context).currentContent
                 ClipboardListener.instance(context).setText(content)
+                if (isNew && content.isNotBlank()) showReceivedMessage(content)
                 return true
             }
             (PACKET_TYPE_CLIPBOARD_CONNECT) -> {
@@ -59,6 +64,23 @@ class ClipboardPlugin : Plugin() {
             }
             else -> throw UnsupportedOperationException("Unknown packet type: ${np.type}")
         }
+    }
+
+    /** Says what was copied and where. Android adds the icon of the app to it. */
+    private fun showReceivedMessage(content: String) {
+        val text = content.trim()
+        val link = text.toUri().takeIf { (it.scheme == "http" || it.scheme == "https") && text.none(Char::isWhitespace) }
+        val message = when {
+            link?.host != null -> context.getString(R.string.clipboard_received_link, device.name, link.host)
+            // A single word could be a password, so it isn't shown
+            text.none(Char::isWhitespace) -> context.getString(R.string.clipboard_received, device.name)
+            else -> {
+                val line = text.replace(Regex("\\s+"), " ")
+                val preview = if (line.length > MAX_PREVIEW_LENGTH) line.take(MAX_PREVIEW_LENGTH).trimEnd() + "…" else line
+                context.getString(R.string.clipboard_received_text, device.name, preview)
+            }
+        }
+        Handler(Looper.getMainLooper()).post { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
     }
 
     private val observer: ClipboardObserver = object : ClipboardObserver {
@@ -149,6 +171,8 @@ class ClipboardPlugin : Plugin() {
     }
 
     companion object {
+        private const val MAX_PREVIEW_LENGTH = 40
+
         /**
          * Packet containing just clipboard contents, sent when a device updates its clipboard.
          *

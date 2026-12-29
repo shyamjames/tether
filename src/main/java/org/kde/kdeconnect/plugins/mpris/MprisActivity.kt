@@ -5,14 +5,18 @@
  */
 package org.kde.kdeconnect.plugins.mpris
 
+import com.google.android.material.appbar.AppBarLayout
+import androidx.viewpager2.widget.ViewPager2
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.isVisible
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.activity.OnBackPressedCallback
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
-import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
-import com.google.android.material.tabs.TabLayoutMediator
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.base.BaseActivity
 import org.kde.kdeconnect.extensions.viewBinding
@@ -32,7 +36,7 @@ class MprisActivity : BaseActivity<ActivityMprisBinding>() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         return when (keyCode) {
             KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                val pagePosition = binding.mprisTabs.selectedTabPosition
+                val pagePosition = binding.mprisPager.currentItem
                 if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
                     mprisPagerAdapter.onVolumeUp(pagePosition)
                 } else {
@@ -62,18 +66,35 @@ class MprisActivity : BaseActivity<ActivityMprisBinding>() {
         mprisPagerAdapter = MprisPagerAdapter(this, plugin.device.deviceId)
         binding.mprisPager.adapter = mprisPagerAdapter
 
-        val tabLayoutMediator = TabLayoutMediator(
-            binding.mprisTabs, binding.mprisPager
-        ) { tab, position ->
-            tab.setText(
-                mprisPagerAdapter.getTitle(position)
-            )
-        }
-
-        tabLayoutMediator.attach()
+        binding.mprisPager.isUserInputEnabled = false // Swiping is for the position and volume of the player
+        onBackPressedDispatcher.addCallback(this, backToPlayer)
+        binding.mprisPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) = onPageChanged(position)
+        })
+        onPageChanged(binding.mprisPager.currentItem)
 
         setSupportActionBar(binding.toolbar)
         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
+    }
+
+    private val backToPlayer = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            binding.mprisPager.currentItem = PAGE_PLAYER
+        }
+    }
+
+    fun showSoundOutputs() {
+        binding.mprisPager.currentItem = PAGE_SOUND_OUTPUTS
+    }
+
+    /** The player draws its own buttons over the cover art, so it doesn't have a toolbar. */
+    private fun onPageChanged(position: Int) {
+        val isPlayer = position == PAGE_PLAYER
+        backToPlayer.isEnabled = !isPlayer
+        binding.appBar.isVisible = !isPlayer
+        binding.mprisPager.updateLayoutParams<CoordinatorLayout.LayoutParams> {
+            behavior = if (isPlayer) null else AppBarLayout.ScrollingViewBehavior()
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -92,20 +113,13 @@ class MprisActivity : BaseActivity<ActivityMprisBinding>() {
 
     internal class MprisPagerAdapter(fragmentActivity: FragmentActivity, private val deviceId: String) :
         ExtendedFragmentAdapter(fragmentActivity) {
-        override fun createFragment(position: Int): Fragment = if (position == 1) {
+        override fun createFragment(position: Int): Fragment = if (position == PAGE_SOUND_OUTPUTS) {
             SystemVolumeFragment.newInstance(deviceId)
         } else {
             MprisNowPlayingFragment.newInstance(deviceId)
         }
 
         override fun getItemCount(): Int = 2
-
-        @StringRes
-        fun getTitle(position: Int): Int = if (position == 1) {
-            R.string.devices
-        } else {
-            R.string.mpris_play
-        }
 
         fun onVolumeUp(page: Int) {
             val requestedFragment = getFragment(page) ?: return
@@ -133,6 +147,7 @@ class MprisActivity : BaseActivity<ActivityMprisBinding>() {
         const val EXTRA_DEVICE_ID: String = "deviceId"
         const val EXTRA_PLAYER: String = "player"
         const val MENU_OPEN_SETTINGS: Int = Menu.FIRST
-        const val MENU_OPEN_URL: Int = Menu.FIRST + 1
+        private const val PAGE_PLAYER = 0
+        private const val PAGE_SOUND_OUTPUTS = 1
     }
 }

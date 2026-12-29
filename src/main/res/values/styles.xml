@@ -6,9 +6,58 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- NoActionBar because we use a Toolbar widget as ActionBar -->
-    <style name="KdeConnectThemeBase" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
-        <!-- The main color attributes -->
-        <!-- Drawable definitions and overrides -->
+    <style name="KdeConnectThemeBase" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- The same palette as the Compose theme, see KdeTheme.kt -->
+        <item name="colorPrimary">@color/tether_primary</item>
+        <item name="colorOnPrimary">@color/tether_on_primary</item>
+        <item name="colorPrimaryContainer">@color/tether_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/tether_on_primary_container</item>
+        <item name="colorSecondary">@color/tether_secondary</item>
+        <item name="colorOnSecondary">@color/tether_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/tether_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/tether_on_secondary_container</item>
+        <item name="colorTertiary">@color/tether_tertiary</item>
+        <item name="colorOnTertiary">@color/tether_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/tether_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/tether_on_tertiary_container</item>
+        <item name="colorError">@color/tether_error</item>
+        <item name="colorOnError">@color/tether_on_error</item>
+        <item name="colorErrorContainer">@color/tether_error_container</item>
+        <item name="colorOnErrorContainer">@color/tether_on_error_container</item>
+        <item name="colorSurface">@color/tether_surface</item>
+        <item name="colorOnSurface">@color/tether_on_surface</item>
+        <item name="colorSurfaceVariant">@color/tether_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/tether_on_surface_variant</item>
+        <item name="colorOutline">@color/tether_outline</item>
+        <item name="colorOutlineVariant">@color/tether_outline_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/tether_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/tether_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/tether_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/tether_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/tether_surface_container_highest</item>
+        <item name="android:colorBackground">@color/tether_surface</item>
+        <item name="actionBarSize">72dp</item>
+        <item name="colorOnBackground">@color/tether_on_surface</item>
+
+        <item name="fontFamily">@font/instrument</item>
+        <item name="android:fontFamily">@font/instrument</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Tether.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Tether.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Tether.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Tether.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Tether.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.Tether.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Tether.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Tether.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Tether.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Tether.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Tether.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.Tether.LabelSmall</item>
+
+        <item name="appBarLayoutStyle">@style/TetherAppBar</item>
+        <item name="tabStyle">@style/TetherTabs</item>
+        <item name="toolbarStyle">@style/TetherToolbar</item>
+        <item name="toolbarNavigationButtonStyle">@style/TetherNavigationButton</item>
 
         <item name="materialCardViewStyle">@style/KdeConnectCardStyle</item>
 
@@ -16,6 +65,81 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item name="alertDialogTheme">@style/KdeConnectDialogStyle</item>
 
         <item name="actionOverflowMenuStyle">@style/KdeConnectOverflowMenuStyle</item>
+    </style>
+
+    <!-- See-through, the gradient behind every screen is the window background (SkyDrawable) -->
+    <style name="TetherAppBar" parent="Widget.Material3.AppBarLayout">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="liftOnScroll">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="TetherTabs" parent="Widget.Material3.TabLayout">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
+    <style name="TetherToolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="titleMarginStart">14dp</item>
+        <item name="android:minHeight">72dp</item>
+    </style>
+
+    <style name="TetherNavigationButton" parent="Widget.AppCompat.Toolbar.Button.Navigation">
+        <item name="android:background">@drawable/glass_circle</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:scaleType">center</item>
+    </style>
+
+    <style name="TextAppearance.Tether.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
+    </style>
+    <style name="TextAppearance.Tether.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
+    </style>
+    <style name="TextAppearance.Tether.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
+    </style>
+    <style name="TextAppearance.Tether.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
+    </style>
+    <style name="TextAppearance.Tether.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
+    </style>
+    <style name="TextAppearance.Tether.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
+    </style>
+    <style name="TextAppearance.Tether.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/instrument</item>
+        <item name="android:fontFamily">@font/instrument</item>
+    </style>
+    <style name="TextAppearance.Tether.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/instrument</item>
+        <item name="android:fontFamily">@font/instrument</item>
+    </style>
+    <style name="TextAppearance.Tether.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/instrument</item>
+        <item name="android:fontFamily">@font/instrument</item>
+    </style>
+    <style name="TextAppearance.Tether.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
+    </style>
+    <style name="TextAppearance.Tether.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
+    </style>
+    <style name="TextAppearance.Tether.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">@font/instrument_medium</item>
+        <item name="android:fontFamily">@font/instrument_medium</item>
     </style>
 
     <!-- Applied on top of the dark theme when the "Black" theme is chosen -->
@@ -27,6 +151,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <!-- Show the overflow menu below the "three dots" button instead of on top of it, like the Compose menus -->
     <style name="KdeConnectOverflowMenuStyle" parent="Widget.Material3.PopupMenu.Overflow">
         <item name="overlapAnchor">false</item>
+        <item name="android:popupBackground">@drawable/menu_background</item>
     </style>
 
     <style name="KdeConnectTheme" parent="KdeConnectThemeBase" />
@@ -51,7 +176,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
     <style name="KdeConnectCardStyle" parent="@style/Widget.Material3.CardView.Elevated"/>
 
-    <style name="KdeConnectCardStyle.Filled" parent="@style/Widget.Material3.CardView.Filled"/>
+    <style name="KdeConnectCardStyle.Filled" parent="@style/Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/tether_glass</item>
+        <item name="strokeColor">@color/tether_glass_edge</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardCornerRadius">22dp</item>
+    </style>
 
     <style name="MainNavigationView">
     </style>

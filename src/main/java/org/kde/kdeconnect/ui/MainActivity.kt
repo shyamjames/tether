@@ -6,6 +6,14 @@
 
 package org.kde.kdeconnect.ui
 
+import org.kde.kdeconnect.ui.compose.screen.home.HomeDevice
+import org.kde.kdeconnect.ui.compose.SidebarState
+import org.kde.kdeconnect.ui.compose.SidebarItem
+import org.kde.kdeconnect.ui.compose.Sidebar
+import org.kde.kdeconnect.ui.compose.KdeTheme
+import androidx.annotation.RequiresApi
+import android.graphics.Shader
+import android.graphics.RenderEffect
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
@@ -14,11 +22,8 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,18 +33,14 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-import androidx.core.view.GravityCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.get
-import androidx.core.view.size
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.navigation.NavigationView
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.KdeConnect
@@ -52,14 +53,14 @@ import org.kde.kdeconnect_tp.databinding.ActivityMainBinding
 private const val MENU_ENTRY_ADD_DEVICE = 1 //0 means no-selection
 private const val MENU_ENTRY_SETTINGS = 2
 private const val MENU_ENTRY_ABOUT = 3
-private const val MENU_ENTRY_DEVICE_FIRST_ID = 1000 //All subsequent ids are devices in the menu
-private const val MENU_ENTRY_DEVICE_UNKNOWN = 9999 //It's still a device, but we don't know which one yet
+private const val MENU_ENTRY_DEVICE = 1000 //Which one is in mCurrentDevice
 private const val STATE_SELECTED_MENU_ENTRY = "selected_entry" //Saved only in onSaveInstanceState
 private const val STATE_SELECTED_DEVICE = "selected_device" //Saved persistently in preferences
 
 class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     private val binding by lazy { ActivityMainBinding.inflate(layoutInflater) }
-    private val mNavigationView: NavigationView by lazy { binding.navigationDrawer }
+    private val mNavigationView: View by lazy { binding.navigationDrawer }
+    private val sidebar = SidebarState()
     private var mDrawerLayout: DrawerLayout? = null
 
     private val upfrontPermissionsLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
@@ -75,17 +76,20 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         }
     }
 
-    private lateinit var mNavViewDeviceName: TextView
-
     private var mCurrentDevice: String? = null
     private var mCurrentMenuEntry = 0
         set(value) {
             field = value
             //Enabling "go to default fragment on back" callback when user in settings or "about" fragment
             mainFragmentCallback.isEnabled = value == MENU_ENTRY_SETTINGS || value == MENU_ENTRY_ABOUT
+            sidebar.selected = when (value) {
+                MENU_ENTRY_ADD_DEVICE -> SidebarItem.PairNew
+                MENU_ENTRY_SETTINGS -> SidebarItem.Settings
+                MENU_ENTRY_ABOUT -> SidebarItem.About
+                else -> mCurrentDevice?.let { SidebarItem.Device(it) }
+            }
         }
     private val preferences: SharedPreferences by lazy { getSharedPreferences("stored_menu_selection", MODE_PRIVATE) }
-    private val mMapMenuToDeviceId = HashMap<MenuItem, String>()
 
     private val closeDrawerCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -95,8 +99,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
     private val mainFragmentCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            mCurrentMenuEntry = mCurrentDevice?.let { deviceIdToMenuEntryId(it) } ?: MENU_ENTRY_ADD_DEVICE
-            mNavigationView.setCheckedItem(mCurrentMenuEntry)
+            mCurrentMenuEntry = if (mCurrentDevice != null) MENU_ENTRY_DEVICE else MENU_ENTRY_ADD_DEVICE
             setContentFragment(mCurrentDevice?.let { DeviceFragment.newInstance(it, false) } ?: PairingFragment())
         }
     }
@@ -110,26 +113,26 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         setContentView(root)
         mDrawerLayout = root as? DrawerLayout
 
-        // Pad the drawer header directly: DrawerLayout's default child dispatch stops at
-        // AppBarLayout (which consumes the insets via its own fitsSystemWindows), so neither
-        // NavigationView nor its header ever receive a dispatch.
+        // DrawerLayout's default child dispatch stops at AppBarLayout (which consumes the insets via its
+        // own fitsSystemWindows), so the sidebar never receives them.
         root.setOnApplyWindowInsetsListenerCompat { _, insets ->
-            mNavigationView.getHeaderView(0)?.updatePadding(
-                top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            )
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            sidebar.topInset = bars.top
+            sidebar.bottomInset = bars.bottom
             insets
         }
-
-        val mDrawerHeader = mNavigationView.getHeaderView(0)
-        mNavViewDeviceName = mDrawerHeader.findViewById(R.id.device_name)
-        val mNavViewDeviceType = mDrawerHeader.findViewById<ImageView>(R.id.device_type)
+        binding.navigationDrawer.setContent {
+            KdeTheme(this) { Sidebar(sidebar, ::onSidebarItemSelected) }
+        }
 
         setSupportActionBar(binding.toolbarLayout.toolbar)
         mDrawerLayout?.let {
             supportActionBar?.setDisplayHomeAsUpEnabled(true)
             val mDrawerToggle = DrawerToggle(it).apply { syncState() }
             it.addDrawerListener(mDrawerToggle)
-            it.setDrawerShadow(R.drawable.drawer_shadow, GravityCompat.START)
+            it.drawerElevation = 0f
+            it.setScrimColor(ContextCompat.getColor(this, R.color.sidebar_scrim))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) it.addDrawerListener(BlurWhileOpen())
         } ?: {
             supportActionBar?.setDisplayShowHomeEnabled(false)
             supportActionBar?.setHomeButtonEnabled(false)
@@ -138,43 +141,13 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         // Note: The preference changed listener should be registered before getting the name, because getting
         // it can trigger a background fetch from the internet that will eventually update the preference
         PreferenceManager.getDefaultSharedPreferences(this).registerOnSharedPreferenceChangeListener(this)
-        val deviceName = DeviceHelper.getDeviceName(this)
-        mNavViewDeviceType?.setImageDrawable(DeviceHelper.deviceType.getIcon(this))
-        mNavViewDeviceName.text = deviceName
-        mNavigationView.setNavigationItemSelectedListener { menuItem: MenuItem ->
-            mCurrentMenuEntry = menuItem.itemId
-            when (mCurrentMenuEntry) {
-                MENU_ENTRY_ADD_DEVICE -> {
-                    mCurrentDevice = null
-                    preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    setContentFragment(PairingFragment())
-                }
-
-                MENU_ENTRY_SETTINGS -> {
-                    preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    setContentFragment(SettingsFragment())
-                }
-
-                MENU_ENTRY_ABOUT -> {
-                    preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    setContentFragment(AboutFragment.newInstance())
-                }
-
-                else -> {
-                    val deviceId = mMapMenuToDeviceId[menuItem]
-                    onDeviceSelected(deviceId)
-                }
-            }
-            mDrawerLayout?.closeDrawer(mNavigationView)
-            true
-        }
+        sidebar.thisDeviceName = DeviceHelper.getDeviceName(this)
 
         when {
             savedInstanceState != null -> {
                 Log.i(TAG, "Loading selected device from saved activity state")
                 mCurrentDevice = savedInstanceState.getString(STATE_SELECTED_DEVICE)
                 mCurrentMenuEntry = savedInstanceState.getInt(STATE_SELECTED_MENU_ENTRY, MENU_ENTRY_ADD_DEVICE)
-                mNavigationView.setCheckedItem(mCurrentMenuEntry)
             }
 
             !showScreenFromIntent(intent) -> {
@@ -203,6 +176,27 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         if (missingPermissions.isNotEmpty() && savedInstanceState == null) {
             upfrontPermissionsLauncher.launch(missingPermissions.toTypedArray())
         }
+    }
+
+    private fun onSidebarItemSelected(item: SidebarItem) {
+        when (item) {
+            is SidebarItem.Device -> onDeviceSelected(item.id)
+
+            SidebarItem.PairNew -> onDeviceSelected(null)
+
+            SidebarItem.Settings -> {
+                mCurrentMenuEntry = MENU_ENTRY_SETTINGS
+                preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
+                setContentFragment(SettingsFragment())
+            }
+
+            SidebarItem.About -> {
+                mCurrentMenuEntry = MENU_ENTRY_ABOUT
+                preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
+                setContentFragment(AboutFragment.newInstance())
+            }
+        }
+        mDrawerLayout?.closeDrawer(mNavigationView)
     }
 
     // MainActivity is singleTop, so intents sent while it's on top of the stack (eg: from notifications) arrive here
@@ -258,15 +252,6 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         return if (pairStatus == PAIRING_ACCEPTED || pairStatus == PAIRING_PENDING) deviceId else null
     }
 
-    private fun deviceIdToMenuEntryId(deviceId: String?): Int {
-        for ((key, value) in mMapMenuToDeviceId) {
-            if (value == deviceId) {
-                return key.itemId
-            }
-        }
-        return MENU_ENTRY_DEVICE_UNKNOWN
-    }
-
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return if (item.itemId == android.R.id.home) {
             mDrawerLayout?.openDrawer(mNavigationView)
@@ -277,35 +262,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     }
 
     private fun updateDeviceList() {
-        val menu = mNavigationView.menu
-        menu.clear()
-        mMapMenuToDeviceId.clear()
-        val devicesMenu = menu.addSubMenu(R.string.devices)
-        var id = MENU_ENTRY_DEVICE_FIRST_ID
-        val devices: Collection<Device> = KdeConnect.getInstance().devices.values
-        for (device in devices) {
-            if (device.isReachable && device.isPaired) {
-                val item = devicesMenu.add(Menu.FIRST, id++, 1, device.name)
-                item.icon = device.icon
-                item.isCheckable = true
-                mMapMenuToDeviceId[item] = device.deviceId
-            }
-        }
-        val addDeviceItem = devicesMenu.add(Menu.FIRST, MENU_ENTRY_ADD_DEVICE, 1000, R.string.pair_new_device)
-        addDeviceItem.setIcon(R.drawable.ic_action_content_add_circle_outline_32dp)
-        addDeviceItem.isCheckable = true
-        val settingsItem = menu.add(Menu.FIRST, MENU_ENTRY_SETTINGS, 1000, R.string.settings)
-        settingsItem.setIcon(R.drawable.ic_settings_white_32dp)
-        settingsItem.isCheckable = true
-        val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
-        aboutItem.setIcon(R.drawable.ic_baseline_info_24)
-        aboutItem.isCheckable = true
-
-        //Ids might have changed
-        if (mCurrentMenuEntry >= MENU_ENTRY_DEVICE_FIRST_ID) {
-            mCurrentMenuEntry = deviceIdToMenuEntryId(mCurrentDevice)
-        }
-        mNavigationView.setCheckedItem(mCurrentMenuEntry)
+        sidebar.devices = KdeConnect.getInstance().devices.values.filter { it.isReachable && it.isPaired }.map { HomeDevice(it) }
     }
 
     override fun onStart() {
@@ -329,16 +286,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         mCurrentDevice = deviceId
         preferences.edit { putString(STATE_SELECTED_DEVICE, deviceId) }
         if (deviceId != null) {
-            mCurrentMenuEntry = deviceIdToMenuEntryId(deviceId)
-            if (mCurrentMenuEntry == MENU_ENTRY_DEVICE_UNKNOWN) {
-                uncheckAllMenuItems(mNavigationView.menu)
-            } else {
-                mNavigationView.setCheckedItem(mCurrentMenuEntry)
-            }
+            mCurrentMenuEntry = MENU_ENTRY_DEVICE
             setContentFragment(DeviceFragment.newInstance(deviceId, fromDeviceList))
         } else {
             mCurrentMenuEntry = MENU_ENTRY_ADD_DEVICE
-            mNavigationView.setCheckedItem(mCurrentMenuEntry)
             setContentFragment(PairingFragment())
         }
     }
@@ -359,7 +310,6 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     /** Shows the pairing screen without forgetting the current device, so going back returns to it. */
     fun openPairingScreen() {
         mCurrentMenuEntry = MENU_ENTRY_ADD_DEVICE
-        mNavigationView.setCheckedItem(mCurrentMenuEntry)
         mainFragmentCallback.isEnabled = mCurrentDevice != null
         setContentFragment(PairingFragment())
     }
@@ -392,16 +342,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
         if (DeviceHelper.KEY_DEVICE_NAME_PREFERENCE == key) {
-            mNavViewDeviceName.text = DeviceHelper.getDeviceName(this)
+            sidebar.thisDeviceName = DeviceHelper.getDeviceName(this)
             BackgroundService.ForceRefreshConnections(this) //Re-send our identity packet
-        }
-    }
-
-    private fun uncheckAllMenuItems(menu: Menu) {
-        val size = menu.size
-        for (i in 0 until size) {
-            val item = menu[i]
-            item.subMenu?.let { uncheckAllMenuItems(it) } ?: item.setChecked(false)
         }
     }
 
@@ -414,6 +356,19 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         const val PAIRING_REJECTED = "rejected"
         const val PAIRING_PENDING = "pending"
         const val FLAG_FORCE_OVERVIEW = "forceOverview"
+    }
+
+    /** Blurs the page behind the sidebar. */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private inner class BlurWhileOpen : DrawerLayout.SimpleDrawerListener() {
+        private val maxRadius = 22 * resources.displayMetrics.density
+
+        override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
+            val radius = maxRadius * slideOffset
+            binding.coordinatorLayout.setRenderEffect(
+                if (radius < 1) null else RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+            )
+        }
     }
 
     private inner class DrawerToggle(drawerLayout: DrawerLayout) : ActionBarDrawerToggle(

@@ -31,7 +31,9 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
             android:gravity="center"
-            android:padding="12dip"
+            android:paddingHorizontal="40dp"
+            android:paddingVertical="12dp"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:importantForAccessibility="no"
             android:text="@string/mousepad_info" />
 
@@ -49,6 +51,8 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                 android:layoutDirection="ltr"
                 android:layout_width="match_parent"
                 android:layout_height="70dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="8dp"
                 android:orientation="horizontal"
                 android:layout_alignParentBottom="true">
 

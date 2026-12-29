@@ -107,7 +107,7 @@ class KdeConnect : Application() {
         deviceListChangedCallbacks.remove(key)
     }
 
-    private fun onDeviceListChanged() {
+    internal fun onDeviceListChanged() {
         Log.i("MainActivity", "Device list changed, notifying ${deviceListChangedCallbacks.size} observers.")
         deviceListChangedCallbacks.values.forEach(DeviceListChangedCallback::onDeviceListChanged)
     }

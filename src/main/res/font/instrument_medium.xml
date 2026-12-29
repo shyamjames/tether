@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 Shyam James
+
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+
+<font-family xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font
+        android:font="@font/instrument_sans" android:fontStyle="normal" android:fontWeight="400" android:fontVariationSettings="'wght' 500"
+        app:font="@font/instrument_sans" app:fontStyle="normal" app:fontWeight="400" app:fontVariationSettings="'wght' 500" />
+</font-family>

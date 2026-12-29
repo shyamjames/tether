@@ -7,12 +7,12 @@ package org.kde.kdeconnect.ui
 
 import android.app.Activity
 import android.app.Application
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
-import com.google.android.material.color.DynamicColors
 import org.kde.kdeconnect_tp.R
 
 /**
@@ -64,11 +64,12 @@ object ThemeUtil {
         val appTheme = PreferenceManager
             .getDefaultSharedPreferences(application)
             .getString("theme_pref", DEFAULT_MODE)!!
-        DynamicColors.applyToActivitiesIfAvailable(application)
-        // Registered after DynamicColors so the black overlay wins over the dynamic colors
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                if (isBlack) {
+                if (!isBlack) {
+                    val isDark = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+                    if (!activity.window.isFloating) activity.window.setBackgroundDrawable(SkyDrawable(isDark))
+                } else {
                     activity.theme.applyStyle(R.style.ThemeOverlay_KdeConnect_Black, true)
                     // The window may already exist (e.g. enableEdgeToEdge() runs before super.onCreate()).
                     // Floating windows (like the invisible ClipboardFloatingActivity) keep their background.

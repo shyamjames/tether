@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 Shyam James
+
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+
+<resources>
+    <color name="tether_primary">#F5F5F5</color>
+    <color name="tether_on_primary">#0A0A0A</color>
+    <color name="tether_primary_container">#3A3A3A</color>
+    <color name="tether_on_primary_container">#F5F5F5</color>
+    <color name="tether_secondary">#E0E0E0</color>
+    <color name="tether_on_secondary">#0A0A0A</color>
+    <color name="tether_secondary_container">#333333</color>
+    <color name="tether_on_secondary_container">#F5F5F5</color>
+    <color name="tether_tertiary">#BDBDBD</color>
+    <color name="tether_on_tertiary">#0A0A0A</color>
+    <color name="tether_tertiary_container">#3A3A3A</color>
+    <color name="tether_on_tertiary_container">#F5F5F5</color>
+    <color name="tether_error">#FFB4AB</color>
+    <color name="tether_on_error">#690005</color>
+    <color name="tether_error_container">#5C1A16</color>
+    <color name="tether_on_error_container">#FFDAD6</color>
+    <color name="tether_surface">#0C0C0C</color>
+    <color name="tether_on_surface">#F5F5F5</color>
+    <color name="tether_surface_variant">#2A2A2A</color>
+    <color name="tether_on_surface_variant">#B5B5B5</color>
+    <color name="tether_outline">#8A8A8A</color>
+    <color name="tether_outline_variant">#3A3A3A</color>
+    <color name="tether_surface_container_lowest">#050505</color>
+    <color name="tether_surface_container_low">#141414</color>
+    <color name="tether_surface_container">#1A1A1A</color>
+    <color name="tether_surface_container_high">#202020</color>
+    <color name="tether_surface_container_highest">#2C2C2C</color>
+    <color name="tether_glass">#17FFFFFF</color>
+    <color name="tether_glass_edge">#29FFFFFF</color>
+    <color name="sidebar_scrim">#66000000</color>
+</resources>

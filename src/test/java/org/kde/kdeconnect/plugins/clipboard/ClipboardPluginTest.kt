@@ -2,6 +2,7 @@ package org.kde.kdeconnect.plugins.clipboard
 
 import android.app.Application
 import android.content.Context
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
@@ -13,6 +14,8 @@ import org.junit.After
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowToast
 import org.junit.runner.RunWith
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.MockSharedPreference
@@ -39,6 +42,14 @@ class ClipboardPluginTest {
         context = spyk(ApplicationProvider.getApplicationContext()) {
             every { getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE) } returns preferences
             every { getString(R.string.clipboard_preference_key_skip_sensitive) } returns SKIP_SENSITIVE_PREF_KEY
+            // Unit tests don't have the resources of the app
+            mapOf(
+                R.string.clipboard_received to "Copied from %s",
+                R.string.clipboard_received_link to "Link copied from %1\$s: %2\$s",
+                R.string.clipboard_received_text to "Copied from %1\$s: “%2\$s”",
+            ).forEach { (id, text) ->
+                every { getString(id, *anyVararg()) } answers { text.format(*secondArg<Array<Any>>()) }
+            }
         }
 
         val realListener = ClipboardListener.instance(context)
@@ -49,6 +60,7 @@ class ClipboardPluginTest {
 
         device = mockk {
             every { deviceId } returns "testDevice"
+            every { name } returns "laptop"
             every { sendPacket(any()) } answers {
                 packet = arg<NetworkPacket>(0)
             }
@@ -78,6 +90,19 @@ class ClipboardPluginTest {
 
         // Verify that the clipboard content has been set
         verify(exactly = 1) { clipboardListener.setText(content) }
+    }
+
+    @Test
+    fun testReceivedMessageDoesNotShowPossiblePasswords() {
+        fun messageFor(content: String): String? {
+            clipboardPlugin.onPacketReceived(NetworkPacket("kdeconnect.clipboard").apply { set("content", content) })
+            shadowOf(Looper.getMainLooper()).idle()
+            return ShadowToast.getTextOfLatestToast()
+        }
+
+        Assert.assertEquals("Copied from laptop", messageFor("hunter2-Secret"))
+        Assert.assertEquals("Link copied from laptop: kde.org", messageFor("https://kde.org/path?token=abc"))
+        Assert.assertEquals("Copied from laptop: “See you at 5”", messageFor("See you\nat 5"))
     }
 
     @Test

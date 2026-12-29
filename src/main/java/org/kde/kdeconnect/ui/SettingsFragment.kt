@@ -51,6 +51,7 @@ import org.kde.kdeconnect_tp.R
 class SettingsFragment : PreferenceFragmentCompat() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         if (activity != null) {
+            (activity as? MainActivity)?.setToolbarVisible(true) // The home screen hides it
             (activity as? MainActivity)?.supportActionBar?.setTitle(R.string.settings)
             (activity as? MainActivity)?.supportActionBar?.subtitle = null
         }
@@ -78,6 +79,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         listView.setupBottomPadding()
+        listView.addItemDecoration(GlassListDecoration(requireContext()))
+        setDivider(null)
     }
 
     override fun onDestroyView() {

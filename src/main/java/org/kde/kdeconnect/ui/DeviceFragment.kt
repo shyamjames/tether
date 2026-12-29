@@ -357,6 +357,7 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                                 onPairNew = { mainActivity?.openPairingScreen() },
                                 onSelectDevice = { mainActivity?.onDeviceSelected(it) },
                                 onRetry = { refreshDevicesAction() },
+                                onCustomise = { nickname, logo -> device.setLooks(nickname, logo) },
                             )
                         }
 
