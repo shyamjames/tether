@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shape of the launcher icon, without the empty space around it -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+  <group android:translateX="-30" android:translateY="-30">
+    <path
+        android:pathData="M42,66C42,48 66,60 66,42"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFF"/>
+    <path
+        android:pathData="M33,66a9,9 0,1 1,18 0a9,9 0,1 1,-18 0z"
+        android:fillColor="#FFFFFF"/>
+    <path
+        android:pathData="M57,42a9,9 0,1 1,18 0a9,9 0,1 1,-18 0z"
+        android:fillColor="#FFFFFF"/>
+  </group>
+</vector>
