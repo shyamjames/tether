@@ -5,6 +5,7 @@
  */
 package org.kde.kdeconnect
 
+import org.kde.kdeconnect.update.UpdateCheckService
 import android.app.Application
 import android.os.Build
 import android.os.StrictMode
@@ -63,6 +64,7 @@ class KdeConnect : Application() {
         NotificationHelper.initializeChannels(this)
         LifecycleHelper.initializeObserver()
         loadRememberedDevicesFromSettings()
+        UpdateCheckService.schedule(this)
 
         if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vmPolicyBuilder = VmPolicy.Builder(StrictMode.getVmPolicy())

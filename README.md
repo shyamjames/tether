@@ -10,12 +10,17 @@ It connects your phone to your computer and works with the regular [KDE Connect 
 2. Install [KDE Connect](https://kdeconnect.kde.org/download.html) on your computer.
 3. Connect both to the same network and pair them.
 
+Android may ask you to allow installing apps from your browser, and Google Play Protect may offer to scan the app because it hasn't seen it before.
+
+Since version 1.1.0, Tether asks GitHub once a day if there's a new version, and can install it. You can turn this off in the settings.
+
 ## What's different from KDE Connect
 
 - **Media control works with Apple Music.** Play, pause, next and previous are sent as media keys, because Apple Music ignores the commands KDE Connect normally sends.
 - **It installs next to the official app**, with its own name, icon and app ID (`io.github.shyamjames.connect`). It has to be paired separately.
 - **A new design** for every page, with light and dark themes and a redesigned media player.
 - **Nicknames and logos** for your devices.
+- **It updates itself** from the releases of this repository, if you want it to.
 - **Copying from the computer says what arrived** and from which device. Single words aren't shown, since they could be passwords.
 
 ## Reporting problems

@@ -5,6 +5,9 @@
  */
 package org.kde.kdeconnect.ui
 
+import org.kde.kdeconnect.update.UpdateChecker
+import org.kde.kdeconnect.update.UpdateCheckService
+import org.kde.kdeconnect.update.UpdateActivity
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -69,6 +72,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
             trustedNetworkPref(context),
             devicesByIpPref(context),
             bluetoothSupportPref(context),
+            checkForUpdatesPref(context),
+            checkForUpdatesNowPref(context),
             exportLogsPref(context),
             moreSettingsPref(context),
         ).forEach(screen::addPreference)
@@ -245,6 +250,27 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
             isChecked = newValue as Boolean // Save the preference before BluetoothLinkProvider reads it
             BackgroundService.ForceRefreshConnections(context) // Restarts the BluetoothLinkProvider
+            true
+        }
+    }
+
+    private fun checkForUpdatesPref(context: Context) = SwitchPreference(context).apply {
+        key = UpdateChecker.KEY_ENABLED
+        setDefaultValue(true)
+        setTitle(R.string.update_setting)
+        setSummary(R.string.update_setting_text)
+        onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any ->
+            UpdateCheckService.schedule(context, isEnabled = new as Boolean)
+            true
+        }
+    }
+
+    private fun checkForUpdatesNowPref(context: Context) = Preference(context).apply {
+        isPersistent = false
+        setTitle(R.string.update_check_now)
+        summary = context.getString(R.string.update_installed_version, BuildConfig.VERSION_NAME)
+        onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            startActivity(Intent(context, UpdateActivity::class.java))
             true
         }
     }

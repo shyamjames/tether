@@ -440,6 +440,21 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         </activity>
 
         <activity
+            android:name="org.kde.kdeconnect.update.UpdateActivity"
+            android:label="@string/update_title"
+            android:launchMode="singleTop"
+            android:parentActivityName="org.kde.kdeconnect.ui.MainActivity" />
+
+        <service
+            android:name="org.kde.kdeconnect.update.UpdateCheckService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name="org.kde.kdeconnect.update.UpdateInstallReceiver"
+            android:exported="false" />
+
+        <activity
             android:name="org.kde.kdeconnect.ui.about.AboutKDEActivity"
             android:label="@string/about_kde"
             android:parentActivityName="org.kde.kdeconnect.ui.MainActivity">

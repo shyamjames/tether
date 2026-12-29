@@ -54,11 +54,14 @@ object NotificationHelper {
             .setLightsEnabled(false)
             .setSound(null, null)
             .build()
+        val updatesChannel = NotificationChannelCompat.Builder(Channels.UPDATES, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            .setName(context.getString(R.string.notification_channel_updates))
+            .build()
         val channels = listOf(
             persistentChannel,
             defaultChannel, mediaChannel, fileTransferDownloadChannel, fileTransferDownloadCompleteChannel, fileTransferUploadChannel,
             fileTransferErrorChannel, receiveNotificationChannel, highPriorityChannel,
-            continueWatchingChannel
+            continueWatchingChannel, updatesChannel
         )
 
         val nm = NotificationManagerCompat.from(context)
@@ -96,5 +99,6 @@ object NotificationHelper {
         const val RECEIVENOTIFICATION: String = "receive"
         const val HIGHPRIORITY: String = "highpriority"
         const val CONTINUEWATCHING: String = "continuewatching"
+        const val UPDATES: String = "updates"
     }
 }
