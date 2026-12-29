@@ -49,8 +49,8 @@ android {
         applicationId = "io.github.shyamjames.connect"
         minSdk = 23 // https://apilevels.com/
         targetSdk = 37
-        versionCode = 13709
-        versionName = "1.0.0"
+        versionCode = 13710
+        versionName = "1.0.1"
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     buildFeatures {
