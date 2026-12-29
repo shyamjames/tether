@@ -4,12 +4,19 @@ Tether is an **unofficial fork** of the [KDE Connect Android app](https://invent
 
 It connects your phone to your computer and works with the regular [KDE Connect desktop app](https://invent.kde.org/network/kdeconnect-kde).
 
+## Installing
+
+1. Download the APK from the [latest release](https://github.com/shyamjames/tether/releases/latest) and open it on your phone. It needs Android 6 or newer.
+2. Install [KDE Connect](https://kdeconnect.kde.org/download.html) on your computer.
+3. Connect both to the same network and pair them.
+
 ## What's different from KDE Connect
 
 - **Media control works with Apple Music.** Play, pause, next and previous are sent as media keys, because Apple Music ignores the commands KDE Connect normally sends.
 - **It installs next to the official app**, with its own name, icon and app ID (`io.github.shyamjames.connect`). It has to be paired separately.
-
-A new interface is planned.
+- **A new design** for every page, with light and dark themes and a redesigned media player.
+- **Nicknames and logos** for your devices.
+- **Copying from the computer says what arrived** and from which device. Single words aren't shown, since they could be passwords.
 
 ## Reporting problems
 
